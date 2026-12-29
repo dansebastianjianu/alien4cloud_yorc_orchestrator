@@ -1,0 +1,40 @@
+---
+- hosts: all
+  gather_facts: true
+  name: Deploy HTTPD
+  tasks:
+
+    - name: Update Yum 
+      become: true
+      vars:
+        ansible_python_interpreter: /usr/bin/python3
+      yum:
+        name: "*"
+        state: "latest"
+
+    - name: Install HTTPD 
+      become: true
+      yum:
+        name: "httpd"
+        state: "latest"
+
+    - name: Configure HTTPD
+      become: true
+      template:
+        src: "{{ item }}.j2"
+        dest: "/etc/httpd/{{ item }}"
+      with_items:
+        - httpd.conf
+    
+    - name: Systemd daemon-reload
+      become: true
+      systemd:
+        daemon-reload: true
+
+
+    - name: Restart HTTPD
+      become: true
+      systemd:
+        enabled: true
+        state: restarted
+        name: httpd

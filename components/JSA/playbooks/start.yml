@@ -1,0 +1,6 @@
+---
+# systemctl start javastandalone
+# check HC en localhost
+# Demarrer le monitoring quand existant
+# Remonter l'état du démarrage du monitoring
+# Demarrer agent APPDyn si present

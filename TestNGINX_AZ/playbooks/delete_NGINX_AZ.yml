@@ -1,0 +1,29 @@
+---
+- hosts: all
+  gather_facts: true
+  name: Undeploy NGINX
+  tasks:
+
+    - name: Stop NGINX
+      become: true
+      systemd:
+        enabled: false
+        state: stopped
+        name: nginx
+      ignore_errors: true
+
+    - name: Remove NGINX conf
+      become: true
+      file:
+        path: "/etc/nginx/conf/{{ item }}"
+        state: "absent"
+      with_items:
+        - nginx.conf
+      ignore_errors: true
+      
+    - name: Undeploy HGINX 
+      become: true
+      package: 
+        #use_backend: dnf4
+        name: nginx 
+        state: absent

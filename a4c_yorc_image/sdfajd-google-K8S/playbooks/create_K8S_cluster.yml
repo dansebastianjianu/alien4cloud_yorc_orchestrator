@@ -1,0 +1,60 @@
+---
+- hosts: all
+  connection: local
+  gather_facts: true
+  name: Deploy K8S Cluster for google
+  tasks:
+        
+    - name: Set IP
+      set_fact:
+         ip_address: "localhost"
+      
+
+      # TODO : meilleure manière de créer des répertoires temporaires sasn réutiliser toujours le meme ? ? ? ? (problèmes à la mise à jour)
+    - name: Create TF folder 
+      file:
+        path: "{{ TMP_TF }}/google_K8S_Cluster"
+        state: directory
+             
+    - name: Copy TF google main files
+      template:
+        src: "cluster/{{ item }}"
+        dest: "{{ TMP_TF }}/google_K8S_Cluster/{{ item }}"
+      with_items:
+        - main.tf
+        - variables.tf
+        - outputs.tf
+
+    - name: Copy TF google client configuration(credentials) file
+      template:
+        src: "cluster/client_config.json.j2"
+        dest: "{{ TMP_TF }}/google_K8S_Cluster/client_config.json"
+
+
+
+    - name: Apply Terraform file to create the K8S cluster for google
+      terraform:
+        project_path: "{{ TMP_TF }}/google_K8S_Cluster"
+        state: present
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "google_K8S_Cluster" 
+        variables:
+           location: "europe-west9-a"
+           project_id: "{{ PROJECT_ID }}"
+           region: "europe-west9"
+      register: k8s_cluster_output
+      environment: 
+        GOOGLE_APPLICATION_CREDENTIALS: "{{ TMP_TF }}/google_K8S_Cluster/client_config.json"
+
+    - name: Delete TF google client configuration(credentials) file
+      file:
+        path: "{{ TMP_TF }}/google_K8S_Cluster/client_config.json"
+        state: absent
+
+
+    - name: Set facts
+      set_fact:
+        cluster_ca_certificate: "{{ k8s_cluster_output.outputs['cluster_ca_certificate'].value }}"
+        cluster_access_token: "{{ k8s_cluster_output.outputs['cluster_access_token'].value }}"
+        host: "{{ k8s_cluster_output.outputs['host'].value }}"

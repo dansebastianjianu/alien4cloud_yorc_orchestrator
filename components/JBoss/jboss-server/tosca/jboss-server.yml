@@ -1,0 +1,283 @@
+tosca_definition_version: alien_dsl_1_2_0
+
+template_name: JBossServer
+description: 
+
+node_types:
+  sdf.nodes.JBossServer:
+    derived_from: sdf.nodes.WebServer
+    description: jboss server
+    tags:
+      icon: /images/jboss.png
+    properties:
+      component_version:
+        type: version
+        description:
+        default:
+      jboss_type:
+        type: string
+        constraints:
+          valid_values: ['eap', 'wilfdly']
+      jdk_version:
+        type: string
+        required: true
+      app_user:
+        type: string
+      adm_user:
+        type: string
+      adm_password:
+        type: string
+      jboss_user:
+        type: string
+      jboss_group:
+        type: string
+      middleware_home:
+        type: string
+      jboss_base_dir:
+        type: string
+      slot_name:
+        type: string
+      jboss_port_offset:
+        type: string
+      instance_name:
+        type: string
+      java_opts:
+        type: string
+      environment_variables:
+        type: string
+      cert_p12:
+        type: sdf.datatypes.certificate_p12
+      https_enabled_protocols:
+        type: string
+        default: "TLSv1.2"
+      https_enabled_cipher_suites:
+        type: string
+        default: "HIGH:MEDIUM:!aNULL:!MD5:!RC4:!DES:!3DES"
+      access_log:
+        type: boolean
+      access_log_patern:
+        type: string
+        default: "'%h %l %u %t %r %s %b %D'"
+      access_log_use_server_log:
+        type: boolean
+      log_rotate_infos:
+        type: string
+        constraints:
+          - pattern: "[1-9][0-9][0-9]*[m],[1-9][0-9]*"
+      console_rotate_infos:
+        type: string
+        constraints:
+          - pattern: "[1-9][0-9][0-9]*[m],[1-9][0-9]*"
+      jboss_server_log_dir:
+        type: string
+      max_post_size:
+        type: integer
+        default: 10485760
+      jboss_ajp_port:
+        type: string
+        default: 8009
+      jboss_bind_address:
+        type: string
+        default: 127.0.0.1
+      jboss_bind_address_management:
+        type: string
+        default: 127.0.0.1
+      jboss_http_port:
+        type: string
+        default: 8080
+      jboss_https_port:
+        type: string
+        default: 8443
+      jboss_management_http_port:
+        type: string
+        default: 9990
+      jboss_management_https_port:
+        type: string
+        default: 9993
+      jboss_smtp_hosts:
+        type: string
+      jboss_txn_recovery_port:
+        type: string
+      jboss_txn_status_port:
+        type: string
+      jboss_module_system_pkgs:
+        type: string
+        default: "org.jboss.byteman"
+      jboss_descriptor_property_replacement:
+        type: boolean
+      spec_descritor_property_replacement:
+        type: boolean
+      annotation_property_replacement:
+        type: boolean
+      syslog_ng:
+        type: boolean
+        description: "Deprecated?"
+      syslog_ng_app_name:
+        type: string
+        default: ""
+      use_nproc_nofile:
+        type: boolean
+      jmx_exporter:
+        type: boolean
+      jmx_exporter_port:
+        type: string
+      jmx_tags:
+        type: string
+      jmx_prometheus_register:
+        type: boolean
+    
+    
+    requirements:
+      - oracle_database: sdf.capabilities.Endpoint.Database
+        type: sdf.relationships.JBossToOracle
+        occurences: [0, UNBOUNDED]
+      - postgresql_database: sdf.capabilities.Endpoint.Database
+        type: sdf.relationships.JBossToPostgre
+        occurences: [0, UNBOUNDED]
+      - mongodb_database: sdf.capabilities.Endpoint.Database
+        type: sdf.relationships.JBossToMongoDB
+        occurences: [0, UNBOUNDED]
+      - mysql_database: sdf.capabilities.Endpoint.Database
+        type: sdf.relationships.JBossToMySQL
+        occurences: [0, UNBOUNDED]
+      - mq: sdf.capabilities.Endpoint.MQ
+        type: sdf.relationships.JBossToMQ
+        occurences: [0, UNBOUNDED]
+    
+    
+    capabilities: 
+      
+      monitoring:
+        description: "Enable embedded component monitoring"
+        type: sdf.capabilities.Monitoring.JBoss
+        
+      appdynamics:
+        description: "Configuration for AppDynamics uses"
+        type: sdf.capabilities.APM.AppDynamics
+        
+        
+    interfaces:
+      Standard:
+        create:
+          implementation: playbooks/jboss-server/jboss-server.ansible
+          inputs:
+            PLAYBOOK_ENTRY: create.yml
+            JDK_VERSION: { get_property: [SELF, jdk_version] }
+            ACCESS_LOG: { get_property: [SELF, access_log ] }
+            ACCESS_LOG_PATTERN: { get_property: [SELF, acces_log_patern] }
+            ACCESS_LOG_USE_SERVER_LOG: { get_property: [SELF, access_log_use_server_log ] }
+            MAX_POST_SIZE: { get_property: [SELF, max_post_size ] }
+            LOG_ROTATE_INFOS: { get_property: [SELF, log_rotate_infos ] }
+            CONSOLE_ROTATE_INFOS: { get_property: [SELF, console_rotate_infos ] }
+            APP_GROUP: { get_property: [SELF, app_group ] }
+            APP_USER: { get_property: [SELF, app_user ] }
+            INSTANCE_NAME: { get_property: [SELF, instance_name ] }
+            JAVA_OPTS: { get_property: [SELF, java_opts] }
+            JBOSS_AJP_PORT: { get_property: [SELF, jboss_ajp_port ] }
+            JBOSS_BASE_DIR_BASE: { get_property: [SELF, jboss_base_dir ] }
+            JBOSS_SERVER_LOG_DIR_BASE: { get_property: [SELF, jboss_server_log_dir ] }
+            JBOSS_BIND_ADDRESS: { get_property: [SELF, jboss_bind_address ] }
+            JBOSS_BIND_ADDRESS_MANAGEMENT: { get_property: [SELF, jboss_bind_address_management ] }
+            JBOSS_GROUP: { get_property: [SELF, jboss_group ] }
+            JBOSS_HTTP_PORT: { get_property: [SELF, jboss_http_port ] }
+            JBOSS_HTTPS_PORT: { get_property: [SELF, jboss_https_port ] }
+            JBOSS_MANAGEMENT_HTTP_PORT: { get_property: [SELF, jboss_management_http_port ] }
+            JBOSS_MANAGEMENT_HTTPS_PORT: { get_property: [SELF, jboss_management_https_port ] }
+            JBOSS_PORT_OFFSET: { get_property: [SELF, jboss_port_offset ] } 
+            JBOSS_SMTP_HOST: { get_property: [SELF, jboss_smtp_host ] }
+            JBOSS_TXN_RECOVERY_PORT: { get_property: [SELF, jboss_txn_recovery_port ] }
+            JBOSS_TXN_STATUS_PORT: { get_property: [SELF, jboss_txn_status_port ] }
+            JBOSS_TYPE: { get_property: [SELF, jboss_type ] }
+            JBOSS_USER: { get_property: [SELF, jboss_user ] }
+            JBOSS_VERSION: { get_property: [SELF, jboss_version ] }
+            MIDDLEWARE_HOME_BASE: { get_property: [SELF, middleware_home ] }
+            SLOT_NAME: { get_property: [SELF, slot_name ] }
+            VAULT_USER: { get_property: [SELF, vault_user ] }
+            APP_ID: { get_property: [HOST, app_id ] }
+            APP_ENV: { get_property: [HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [HOST, app_sub_env ] }
+            JBOSS_MODULES_SYSTEM_PKGS: { get_property: [HOST, jboss_module_system_pkgs ] }
+            ENVIRONMENT_VARIABLES: { get_property: [HOST, environment_variables ] }
+            SPEC_DESCRIPTOR_PROPERTY_REPLACEMENT: { get_property: [SELF, spec_descritor_property_replacement ] }
+            JBOSS_DESCRIPTOR_PROPERTY_REPLACEMENT: { get_property: [SELF, jboss_descriptor_property_replacement ] }
+            ANNOTATION_PROPERTY_REPLACEMENT: { get_property: [SELF, annotation_property_replacement ] }
+            SYSLOG_NG_APP_NAME: { get_property: [SELF, syslog_ng_app_name ] }
+            JBOSS_JMX_EXPORTER: { get_property: [SELF, jboss_jmx_exporter ] }
+            JMX_EXPORTER_PORT: { get_property: [SELF, jmx_exporter_port ] }
+            
+            ENABLE_MONITORING: { get_property: [SELF, monitoring, enable ] }
+            
+            APPD_AGENT_MACHINE_VERSION: { get_property: [SELF, appdynamics, agent_machine_version ] }
+            APPD_AGENT_JAVA_VERSION: { get_property: [SELF, appdynamics, agent_java_version ] }
+            APPD_EXTRA_JAVA_OPTS: { get_property: [SELF, appdynamics, extra_java_opts_machine_agent ] }
+            APPD_AGENT_JAVA: { get_property: [SELF, appdynamics, Agent_Java] }
+            APPD_AGENT_MACHINE: { get_property: [SELF, appdynamics, Agent_Machine ] }
+            APPD_APPLICATION_NAME: { get_property: [SELF, appdynamics, Application_name ] }
+            APPD_TIER_NAME: { get_property: [SELF, appdynamics, Tiers_name ] }
+            APPD_NODE_NAME: { get_property: [SELF, appdynamics, Node_name ] }
+            APPD_SERVER_VISIBILITY: { get_property: [SELF, appdynamics, Server_Visibility ] }
+            APPD_USER: { get_property: [SELF, app_user ] }
+            APPD_GROUP: { get_property: [SELF, appd_group ] }
+            
+            USE_NPROC_NOFILE: { get_property: [SELF, use_nproc_nofile ] }
+            
+            
+        configure:
+          implementation: playbooks/jboss-server/jboss-server.ansible
+          inputs:
+            PLAYBOOK_ENTRY: configure.yml
+            
+            JDK_VERSION: { get_property: [SELF, jdk_version] }
+            JBOSS_P12: { get_property: [SELF, cert_p12 ] }
+            HTTPS_ENABLED_PROTOCOLS: { get_property: [SELF, https_enabled_protocols ] }
+            HTTPS_ENABLED_CIPHER_SUITES: { get_property: [SELF, https_enabled_cipher_suites ] }
+            JBOSS_BASE_DIR_BASE: { get_property: [SELF, jboss_base_dir ] }
+            SLOT_NAME: { get_property: [SELF, slot_name ] }
+            JBOSS_PORT_OFFSET: { get_property: [SELF, jboss_port_offset ] }  
+            JBOSS_MANAGEMENT_HTTP_PORT: { get_property: [SELF, jboss_management_http_port ] }
+            INSTANCE_NAME: { get_property: [SELF, instance_name ] }
+            APP_GROUP: { get_property: [SELF, app_group ] }
+            APP_USER: { get_property: [SELF, app_user ] }
+            SERVICE_NAME: { get_property: [SELF, service_name ] }
+            ADM_USER: { get_property: [SELF, adm_user ] }
+            ADM_PWD: { get_property: [SELF, adm_pwd ] }
+            JBOSS_GROUP: { get_property: [SELF, jboss_group ] }
+            JBOSS_HOME: { get_property: [SELF, jboss_home ] }
+            JBOSS_TYPE: { get_property: [SELF, jboss_type ] }
+            JBOSS_USER: { get_property: [SELF, jboss_user ] }
+            VAULT_USER: { get_property: [SELF, vault_user ] }
+            APP_ID: { get_property: [HOST, app_id ] }
+            APP_ENV: { get_property: [HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [HOST, app_sub_env ] }
+            JAVA_HOME: { get_property: [SELF, attr_java_home ] }
+
+            ENABLE_MONITORING: { get_property: [SELF, monitoring, enable ] }
+            ENABLE_EARS_MONITORING: { get_property: [SELF, monitoring, EARs ] }            
+            
+            APPD_AGENT_MACHINE_VERSION: { get_property: [SELF, appdynamics, agent_machine_version ] }
+            APPD_AGENT_JAVA_VERSION: { get_property: [SELF, appdynamics, agent_java_version ] }
+            APPD_EXTRA_JAVA_OPTS: { get_property: [SELF, appdynamics, extra_java_opts_machine_agent ] }
+            APPD_AGENT_JAVA: { get_property: [SELF, appdynamics, Agent_Java] }
+            APPD_AGENT_MACHINE: { get_property: [SELF, appdynamics, Agent_Machine ] }
+            APPD_APPLICATION_NAME: { get_property: [SELF, appdynamics, Application_name ] }
+            APPD_TIER_NAME: { get_property: [SELF, appdynamics, Tiers_name ] }
+            APPD_NODE_NAME: { get_property: [SELF, appdynamics, Node_name ] }
+            APPD_SERVER_VISIBILITY: { get_property: [SELF, appdynamics, Server_Visibility ] }
+            APPD_USER: { get_property: [SELF, app_user ] }
+            APPD_GROUP: { get_property: [SELF, appd_group ] }
+            
+            JBOSS_JMX_EXPORTER: { get_property: [SELF, jmx_exporter ] }
+            JMX_EXPORTER_PORT: { get_property: [SELF, jmx_exporter_port ] }
+            JMX_TAGS: { get_property: [SELF, jmx_tags ] }            
+            
+        start: 
+          implementation: playbooks/jboss-server/jboss-server.ansible
+          inputs:
+            PLAYBOOK_ENTRY: start.yml
+            
+            
+            
+                  
+            
+            
+            

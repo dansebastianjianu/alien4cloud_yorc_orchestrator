@@ -1,0 +1,177 @@
+tosca_definitions_version: alien_dsl_1_2_0
+
+template_name: JBossApp
+template_author: 
+decription: 
+
+node_types:
+  sdf.nodes.JBossApp:
+    derived_from: sdf.nodes.WebApplication
+    description:
+    tags:
+      icon: /images/ear.png
+    
+    requirements:
+      - host: sdf.nodes.JBossServer
+        relationship: sdf.relationships.HostedOn
+    
+    capabilities: 
+      monitoring:
+        decription:
+        type: sdf.capabilities.Monitoring
+    
+    properties:
+      artifact_coordinates:
+        description:
+        type: sdf.datatypes.artifact
+        default: { 'classifier': '' }
+      artifact_version:
+        description:
+        type: string
+        required: true
+      healthcheck:
+        description: 
+        type: sdf.datatypes.healthcheck
+        default: { 'enable': 'true', 'healthcheck_path': '/healthcheck', 'healthcheck_expression': 'OK', 'starting_wait_time': '20', 'stop_wait_time': '10' }
+      context_root:
+        type: string
+        description: 
+        required: false
+    
+    interfaces:
+      Standard:
+        create:
+          implementation: playbooks/jboss-app/jboss-app.ansible
+          inputs:
+            PLAYBOOK_ENTRY: create.yml
+            ADM_PWD: { get_property: [HOST, adm_password] }
+            ADM_USER: { get_property: [HOST, adm_user] }
+            APP_GROUP: { get_property: [HOST, app_group] }
+            APP_USER: { get_property: [HOST, app_user] }
+            INSTANCE_NAME: { [ get_property: [HOST, instance_name] }
+            JBOSS_BASE_DIR_BASE: { get_property: [HOST, jboss_base_dir ] }
+            JBOSS_TYPE: { get_property: [HOST, jboss_type ] }
+            SLOT_NAME: { get_property: [HOST, slot_name] }
+            JBOSS_PORT_OFFSET: { get_property: [HOST, jboss_port_offset] }
+
+            ARTIFACTID: { get_property: [SELF, artifact_coordinates.artifactid] }
+            CLASSIFIER: { get_property: [SELF, artifact_coordinates.classifier] }
+            COMPONENT_VERSION: { get_property: [SELF, artifact_version ] }
+            GROUPID: { get_property: [ SELF, artifact_coordinates.groupid ] }
+            TYPE: { get_property: [SELF, artifact_coordinates.artifact_type ] }
+            ENABLE_MONITORING: { get_property: [SELF, monitoring, enable ] }
+            
+            VAULT_USER: { get_attribute: [ HOST, vault_user ] }
+            APP_ID: { get_property: [ HOST, app_id ] }
+            APP_ENV: { get_property: [ HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [ HOST, app_sub_env ] }
+            
+        configure:
+          implementation: playbooks/jboss-app/jboss-app.ansible
+          inputs:
+            PLAYBOOK_ENTRY: configure.yml
+            ADM_PWD: { get_property: [HOST, adm_password] }
+            ADM_USER: { get_property: [HOST, adm_user] }
+            APP_GROUP: { get_property: [HOST, app_group] }
+            APP_USER: { get_property: [HOST, app_user] }
+            INSTANCE_NAME: { [ get_property: [HOST, instance_name] }
+            JBOSS_BASE_DIR_BASE: { get_property: [HOST, jboss_base_dir ] }
+            JBOSS_TYPE: { get_property: [HOST, jboss_type ] }
+            SLOT_NAME: { get_property: [HOST, slot_name] }
+            JBOSS_PORT_OFFSET: { get_property: [HOST, jboss_port_offset] }
+            JBOSS_BIND_ADDRESS: { get_property: [HOST, jboss_bind_address ] }
+            JBOSS_HTTP_PORT: { get_property: [HOST, jboss_http_port ] }
+            JBOSS_HTTPS_PORT: { get_property: [HOST, jboss_https_port ] }
+            CERT_P12: { get_property: [HOST, cert_p12.certficate ] }
+            HOSTNAME: { get_property: [HOST, hostname ] }
+       
+            ARTIFACTID: { get_property: [SELF, artifact_coordinates.artifactid] }
+            CLASSIFIER: { get_property: [SELF, artifact_coordinates.classifier] }
+            COMPONENT_VERSION: { get_property: [SELF, artifact_version ] }
+            GROUPID: { get_property: [ SELF, artifact_coordinates.groupid ] }
+            TYPE: { get_property: [SELF, artifact_coordinates.artifact_type ] }
+            CONTEXT_ROOT: { get_property: [SELF, context_root ] }
+            ENABLE_MONITORING: { get_property: [SELF, monitoring, enable ] }
+            
+            VAULT_USER: { get_attribute: [ HOST, vault_user ] }
+            APP_ID: { get_property: [ HOST, app_id ] }
+            APP_ENV: { get_property: [ HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [ HOST, app_sub_env ] } 
+
+        start:
+          implementation: playbooks/jboss-app/jboss-app.ansible
+          inputs:
+            PLAYBOOK_ENTRY: start.yml
+           
+            ARTIFACTID: { get_property: [SELF, artifact_coordinates.artifactid] }
+            COMPONENT_VERSION: { get_property: [SELF, artifact_version ] }
+            HEALTCHECK_PATH: { get_property: [SELF, artifact_version ] }
+            HEALTCHECK_EXPRESSION: { get_property: [SELF, healthcheck.healthcheck_expression ] }
+            ENABLE_HEALTHCHECK: { get_property: [SELF, healthcheck.enable ] }
+            STARTING_WAIT_TIME: { get_property: [SELF, healthcheck.starting_wait_time ] }
+            ENABLE_MONITORING: { get_property: [SELF, monitoring, enable ] }
+            CONTEXT_ROOT: { get_property: [SELF, context_root ] }
+        
+            JBOSS_HTTP_PORT: { get_property: [HOST, jboss_http_port ] }
+            JBOSS_HTTPS_PORT: { get_property: [HOST, jboss_https_port ] }
+            JBOSS_PORT_OFFSET: { get_property: [HOST, jboss_port_offset] }
+            JBOSS_BIND_ADDRESS: { get_property: [HOST, jboss_bind_address ] }
+            IP_ADDR: { get_attribute: [HOST, ip_address ] }
+            HOSTNAME: { get_property: [HOST, hostname ] }
+            CERTIFICATE: { get_property: [HOST, cert_p12.certificate] }
+                         
+            VAULT_USER: { get_attribute: [ HOST, vault_user ] }
+            APP_ID: { get_property: [ HOST, app_id ] }
+            APP_ENV: { get_property: [ HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [ HOST, app_sub_env ] } 
+
+        stop:
+          implementation: playbooks/jboss-app/jboss-app.ansible
+          inputs:
+            PLAYBOOK_ENTRY: stop.yml
+           
+            ARTIFACTID: { get_property: [SELF, artifact_coordinates.artifactid] }
+            COMPONENT_VERSION: { get_property: [SELF, artifact_version ] }
+            HEALTCHECK_PATH: { get_property: [SELF, artifact_version ] }
+            HEALTCHECK_EXPRESSION: { get_property: [SELF, healthcheck.healthcheck_expression ] }
+            ENABLE_HEALTHCHECK: { get_property: [SELF, healthcheck.enable ] }
+            STOP_WAIT_TIME: { get_property: [SELF, healthcheck.starting_wait_time ] }
+            ENABLE_MONITORING: { get_property: [SELF, monitoring, enable ] }
+                        
+            VAULT_USER: { get_attribute: [ HOST, vault_user ] }
+            APP_ID: { get_property: [ HOST, app_id ] }
+            APP_ENV: { get_property: [ HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [ HOST, app_sub_env ] } 
+            
+            PATROL_ISM_STARTED: { get_attribute: [SELF, patrol_ism_start] }
+            ANSIBLE_VERBOSE: False
+             
+        delete:
+          implementation: playbooks/jboss-app/jboss-app.ansible
+          inputs:
+            PLAYBOOK_ENTRY: delete.yml
+            ADM_PWD: { get_property: [HOST, adm_password] }
+            ADM_USER: { get_property: [HOST, adm_user] }
+            APP_GROUP: { get_property: [HOST, app_group] }
+            APP_USER: { get_property: [HOST, app_user] }
+            INSTANCE_NAME: { [ get_property: [HOST, instance_name] }
+            JBOSS_BASE_DIR_BASE: { get_property: [HOST, jboss_base_dir ] }
+            JBOSS_TYPE: { get_property: [HOST, jboss_type ] }
+            SLOT_NAME: { get_property: [HOST, slot_name] }
+            JBOSS_PORT_OFFSET: { get_property: [HOST, jboss_port_offset] }        
+        
+        
+            ARTIFACTID: { get_property: [SELF, artifact_coordinates.artifactid] }
+            CLASSIFIER: { get_property: [SELF, artifact_coordinates.classifier] }
+            COMPONENT_VERSION: { get_property: [SELF, artifact_version ] }
+            TYPE: { get_property: [SELF, artifact_coordinates.artifact_type ] }
+            
+            VAULT_USER: { get_attribute: [ HOST, vault_user ] }
+            APP_ID: { get_property: [ HOST, app_id ] }
+            APP_ENV: { get_property: [ HOST, app_env ] }
+            APP_SUB_ENV: { get_property: [ HOST, app_sub_env ] } 
+            
+            ANSIBLE_VERBOSE: False
+    
+    attributes: 
+      patrol_ism_start: { get_operation_output: [ SELF, Standard, patrol_ism_started ] }

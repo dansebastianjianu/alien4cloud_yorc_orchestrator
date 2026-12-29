@@ -1,0 +1,2 @@
+TMP_TF: "/tmp" #"{{ lookup('env', 'TREE_DIR') }}"
+TF_BIN_PATH: "/usr/bin/terraform"

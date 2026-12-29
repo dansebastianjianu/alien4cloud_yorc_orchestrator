@@ -1,0 +1,25 @@
+[Unit]
+Description=Alien4Cloud
+Requires=network-online.target
+After=network.target
+
+[Service]
+User={{ appuser }}
+Group={{ appgroup }}
+WorkingDirectory=/opt/alien4cloud
+ExecStart=/opt/alien4cloud/alien4cloud.sh
+LimitNOFILE=49152
+
+Restart=always
+RestartSec=10
+
+#Outputlogs
+#StandardOutput=syslog
+#StandardError=syslog
+
+SuccessExitStatus=143
+TimeoutStartSec=600
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

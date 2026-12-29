@@ -1,0 +1,4 @@
+---
+# Stop agent APPDyn si present
+# Arreter le monitoring quand existant
+# systemctl stop javastandalone

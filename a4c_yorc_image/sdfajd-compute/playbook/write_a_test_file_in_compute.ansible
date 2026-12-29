@@ -1,0 +1,10 @@
+---
+- hosts: all
+  name: Be a "uberzoldat"
+  tasks:
+  - name: Ensure SELinux is set to enforcing mode
+    lineinfile:
+      path: /tmp/lolilol
+      line: "{{ STUFF_TO_WRITE }}"
+      create: yes
+      backup: yes

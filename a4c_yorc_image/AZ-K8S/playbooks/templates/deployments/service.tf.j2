@@ -1,0 +1,22 @@
+resource "kubernetes_service" "{{ SERVICE_NAME }}" {
+  metadata {
+    name = "{{ SERVICE_NAME }}"
+
+    labels = {
+      app = "service-{{ SERVICE_NAME }}"
+    }
+  }
+
+  spec {
+    port {
+      port        = {{ PORT }}
+      target_port = "{{ TARGET_PORT }}"
+    }
+
+    selector = {
+      app = "deploy-{{ SERVICE_NAME }}"
+    }
+
+    {{ (SERVICE_TYPE == 'LoadBalancer') | ternary('type = "LoadBalancer"','cluster_ip = "None"')  }}
+  }
+}

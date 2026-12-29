@@ -1,0 +1,19 @@
+[Unit]
+Description=Yorc
+Requires=consul.service
+After=consul.service
+
+[Service]
+Type=simple
+User={{ appuser }}
+Group={{ appgroup }}
+EnvironmentFile=-/etc/sysconfig/yorc/yorc.env
+ExecStart=/opt/yorc/bin/yorc --config={{ yorc_conf_path }}/config.json server
+Restart=on-failure
+StartLimitIntervalSec=60
+#SyslogIdentifier=yorc
+#StandardOutput=syslog
+#StandardError=syslog
+
+[Install]
+WantedBy=multi-user.target

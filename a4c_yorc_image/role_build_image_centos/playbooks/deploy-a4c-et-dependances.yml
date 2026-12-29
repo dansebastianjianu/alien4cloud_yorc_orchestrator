@@ -1,0 +1,152 @@
+---
+- name: Test deploy
+  hosts: localhost
+  connection: local
+  become: true
+  tasks:
+
+    - name: Create application group
+      group:
+        name: "{{ appgroup  }}" 
+        state: present
+        gid: 1750
+
+
+    - name: Create centos user
+      user:
+        name: "{{ appuser }}"
+        shell: /bin/bash
+        groups: "{{ appgroup }}"
+        append: yes
+
+
+    - name: Create directory structure
+      file:
+        path: "/work/{{ item }}"
+        owner: "{{ appuser }}" 
+        group: "{{ appgroup }}"
+        mode: '0750'
+        state: directory
+      with_items:
+        - backup
+        - logs
+        - exploit
+        - tmp
+
+    - name: Create A4C directory structure
+      file:
+        path: "/opt/{{ item }}"
+        owner: "{{ appuser }}"
+        group: "{{ appgroup }}"
+        mode: '0750'
+        state: directory
+      with_items:
+        - alien4cloud
+
+    - name: Install stuff
+      yum:
+        name: "{{ item }}"
+        state: latest
+        enablerepo: epel
+      with_items:
+         - less
+         - unzip
+         - openssl
+         - ca-certificates 
+         - wget
+         - net-tools
+
+    - name: Check if Alien4Cloud exists
+      stat:
+        path: "/opt/alien4cloud/alien4cloud-premium-ui-3.6.0.war"
+      register: alien4cloud_binary
+
+    - name: Cherche Alien4Cloud binaries
+      unarchive:
+           dest: "/opt"
+           src: "https://www.portaildulibre.fr/nexus/repository/opensource-releases/alien4cloud/alien4cloud-premium-dist/3.6.0/alien4cloud-premium-dist-3.6.0-dist.tar.gz"
+           group: "{{ appgroup }}"
+           remote_src: yes
+      when: not alien4cloud_binary.stat.exists
+
+    - name: Deploy alien4cloud-config.yml
+      template: 
+          src: "templates/alien4cloud-config.yml"
+          dest: "/opt/alien4cloud/config/alien4cloud-config.yml"
+   
+    - name: Create a4c service
+      become: true
+      template:
+          src: "templates/alien4cloud.service"
+          dest: "/etc/systemd/system/alien4cloud.service"
+
+    # - name: Truster ma machine
+    #   shell: "wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | sudo apt-key add -"
+
+    # - name: Enable repo
+    #   become: true
+    #   shell: "echo 'deb https://artifacts.elastic.co/packages/6.x/apt stable main' > /etc/apt/sources.list.d/elastic-6.x.list"
+    
+    # - name: Apt update
+    #   shell: "sudo apt update"
+
+    - name: Isntall Elasticsearch GPG Key
+      shell : rpm --import https://artifacts.elastic.co/GPG-KEY-elasticsearch
+
+    # - name: Get JDK 15 installer
+    #   shell: 'wget -O ~/jdk15.rpm --no-check-certificate -c --header "Cookie: oraclelicense=accept-securebackup-cookie" https://download.oracle.com/otn/java/jdk/15.0.2%2B7/0d1cfde4252546c6931946de8db48ee2/jdk-15.0.2_linux-x64_bin.rpm'
+
+    - name: Install Java 15 (tu dois avoir téléchargé le binaire jdk-15.0.2_linux-x64_bin.rpm :) )
+      yum: 
+        name: './jdk-15.0.2_linux-x64_bin.rpm'
+        disable_gpg_check: true
+        state: present
+
+
+    
+    - name: Install les binaires ES
+      yum:
+        name: "https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-6.8.23.rpm"
+        state: present
+
+    - name: "ACTION A LA MAIN :  modifie la taille de la JVM ES" 
+      debug:
+        msg: "vi /etc/elasticsearch/jvm.options"
+
+
+
+    - name: Download 
+      yum:
+        name: elasticsearch
+
+
+    - name: Deploy config file
+      template:
+         src: templates/elasticsearch.yml
+         dest: /etc/elasticsearch/elasticsearch.yml 
+
+
+    - name: Enable service ES and start
+      systemd:
+         name: elasticsearch
+         enabled: yes
+         state: started
+      tags:
+        - es_start
+
+
+    - name: Enable service a4c and start
+      systemd:
+         name: alien4cloud
+         enabled: yes
+         state: started
+      tags:
+       - a4c_start  
+
+    - name: "ACTION A LA MAIN :  modifie le fichier alien4cloud-config : server.address pour exposer l'IP " 
+      debug:
+        msg: "vi /opt/alien4cloud/config/alien4cloud-config.yml"
+
+# firewall-cmd --zone=public --permanent --add-port 8088/tcp
+# firewall-cmd --reload
+

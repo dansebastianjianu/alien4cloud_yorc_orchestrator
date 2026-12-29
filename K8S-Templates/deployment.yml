@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ application_fullname }}"
+  labels: 
+    "{{ label1 }}"
+    "{{ label2 }}"
+ spec:
+   
+   selector:
+     matchLabels:
+       "{{ label1 }}"
+
+   template:
+     metadata:
+       annotations:
+   
+
+       labels:
+
+
+   spec:
+    
+
+    volumes:
+      - name: tls-volume
+        secret:
+          secretName: "{{ secretName }}"
+          items:
+            - key: "tls.p12"
+              path: "tls_p12"
+              mode: 420
+
+      - name: tls-tmp-volume
+        emptyDir: {}
+
+    imagePullSecrets:
+       "{{ secretsList }}"
+
+
+    securityContext:
+       "{{ securityContext }}"
+    
+    initContainers:
+       - name: cert-decoder-helper
+         image: "{{ image_name }}"
+         command: ["/bin/sh"]
+         args: ["-c", "cat /opt/apps/ssl/tls.p12 | base64 -d > /tmp/tls.p12"]
+         volumeMounts:
+           - name: tls-volume
+             mountPath: /opt/apps/ssl/tls.p12
+             subPath: tls_p12
+           - name: tls-tmp-volume
+             mountPath: /tmp
+         ressources:
+           {{ ressources }}
+    containers:
+      - name: "{{ container_name }}"
+        securityContext: 
+           "{{ values.securityContext }}"
+        image: "{{ image_repo }}:{{ image_tag }}"           
+        ports:
+          - name: http
+            containerPort: "{{ container_Port }}"
+            protocol: TCP
+
+        volumeMounts:
+          - name: tls-tmp-volume
+            mountPath: /opt/apps/ssl
+        readinessProbe:
+          httpGet:
+            path: "{{ readinessProbe_path }}"          
+            port: http
+            scheme: "{{ readinessProbe_scheme }}"
+          initialDelaySeconds: "{{ rp_initDelaySeconds }}"
+          timeoutSeconds: "{{ rp_timeoutSeconds }}"
+          periodSeconds: "{{ rp_periodSeconds }}"
+          failureThreshold: "{{ rp_failureThreshold }}"
+          sucessThreshold: "{{ rp_sucessThreshold }}"
+
+        livenessProbe:
+          httpGet:
+            path: "{{ livenessProbe_path }}"
+            port: http
+            scheme: "{{ livenessProbe_scheme }}"
+          initialDelaySeconds: "{{ lp_initDelaySeconds }}"
+          timeoutSeconds: "{{ lp_timeoutSeconds }}"
+          periodSeconds: "{{ lp_periodSeconds }}"
+          failureThreshold: "{{ lp_failureThreshold }}"
+          sucessThreshold: "{{ lp_sucessThreshold }}"
+                      
+        envFrom: 
+          - configMapRef:
+              name: "{{ configMap_ref }}"
+          - secretRef:
+              name: "{{ secretRef }}"
+
+        ressources:
+          "{{ ressouce_list }}"        
+          
+    nodeSelector:
+
+
+    affinity:
+      podAntiAffinity:
+          

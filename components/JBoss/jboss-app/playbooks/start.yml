@@ -1,0 +1,6 @@
+---
+- name: "Check application started correctly"
+  hosts: all
+  become: true
+  roles:
+    - { role: role_transverse-paap, task_name: 'healthcheck-configure', HEALTHCHECK_URL: "...", WAIT_HOSTNAME: "{{ JBOSS_BIND_ADDRESS }}", WAIT_PORT: "{{ calculate_port }}", validate_certs: False, when: ENABLE_HEALTHCHECK|bool }

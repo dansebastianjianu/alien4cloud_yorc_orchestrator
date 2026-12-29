@@ -1,0 +1,36 @@
+resource "kubernetes_deployment" "{{ DEPLOYMENT_NAME }}" {
+  metadata {
+    name = "{{ DEPLOYMENT_NAME }}"
+  }
+
+  spec {
+  
+    replicas = {{ REPLICAS }}
+  
+    selector {
+      match_labels = {
+        app = "deploy-{{ DEPLOYMENT_NAME }}"
+      }
+    }
+
+    template {
+      metadata {
+        labels = {
+          app = "deploy-{{ DEPLOYMENT_NAME }}"
+        }
+      }
+
+      spec {
+        container {
+          name  = "container-{{ DEPLOYMENT_NAME }}"
+          image = "{{ IMAGE_NAME }}"
+
+          port {
+            name           = "port-{{ DEPLOYMENT_NAME }}"
+            container_port = {{ CONTAINER_PORT }}
+          }
+        }
+      }
+    }
+  }
+}

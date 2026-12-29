@@ -1,0 +1,6 @@
+---
+start_command_with_jar: "{{ ( classpath_str != '' ) | ternary('-classpath '+ classpath_str, '') }} -jar {{ artifact_path }}" 
+start_command_with_mainclass: "-classpath \"{{ artifact_path }}:{{ classpath_str }}\" {{ main_class }}"
+start_command: "{{ JAVA_HOME }}/bin/java {{ java_opts }} {{ (MAIN_CLASS != 'null' and MAIN_CLASS != '' ) | ternary(start_command_with_mainClass, start_command_with_jar) }} {{ app_options }} > {{ command_log_files }} 2>&1 & echo $! > {{ pid_path }}"
+jsa_service_file_path: "/etc/systemd/system/{{ jsa_service_name }}.service"
+jsa_service_env_file_path: "/etc/systemd/system/{{ jsa_service_name }}_env"

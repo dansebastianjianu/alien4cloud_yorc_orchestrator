@@ -1,0 +1,24 @@
+---
+- name: Deploy BYON VM AZ
+  hosts: all
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_ssh_private_key_file: "~/.ssh/yorc.pem"
+  
+  tasks:
+    
+    - debug: msg="play_hosts_byon={{play_hosts}}"
+
+    - name: "Create BYON VM Azure"
+      debug:
+        msg: "Hello from BYON VM Azure"
+
+    - name: Set IP
+      set_fact:
+         ip_address: "{{ PUBLIC_IP }}"
+
+    #- name: Add host to inventory
+    #  add_host:
+    #    groups: "cible_server"
+    #    name: "{{ PUBLIC_IP }}"

@@ -1,0 +1,123 @@
+tosca_definition_version: alien_dsl_1_2_0
+
+node_types: 
+  sdf.services.DBMS.MongoDBDbmsStd:
+    derived_from: sdf.services.DBMS   
+
+  sdf.services.DataBase.MongoDBSchemaStd:
+    derived_from: sdf.services.DataBase
+    
+    properties:
+
+      db_type: 
+      jndiName:
+      secure:
+      ip_address:
+      datasource_type: 
+
+    capabilities: 
+      database_endpoint: 
+        type: sdf.capabilities.Endpoint.DataBase.MongoDB
+
+ 
+ 
+ 
+ 
+  sdf.nodes.DataBase.MongoDBStd:
+    derived_from: sdf.nodes.DataBase
+    
+    properties:
+      name:
+      backup_freq:
+      s3_backup:
+    
+    attributes:
+      backup_name: {{ get_operation_output: [SELF, Custom, backup, backup_name ] }} 
+      
+    capabilities: 
+      database_endpoint: 
+        type: sdf.capabilities.Endpoint.DataBase.MongoDB
+
+      monitoring: 
+        type: sdf.capabilities.Monitoring.Type        
+            
+    
+    interfaces:
+      Standard:
+        create:
+          implementation: playbooks/MongoDB/Mongo.ansible
+          inputs:
+            PLAYBOOK_ENTRY: create_DB.yml    
+          
+        configure:
+
+
+        start:
+
+
+        stop:
+
+
+        delete:
+
+      Exploit:
+        healthcheck:
+          implementation: playbooks/MongoDB/Mongo.ansible
+          inputs:
+            PLAYBOOK_ENTRY: healthcheck.yml
+    
+    
+        start:
+      
+      
+        stop:
+      
+      
+        backup:
+      
+      
+        restore:
+      
+      
+  sdf.nodes.DBMS.MongodbDBMSStd:
+    derived_from: sdf.nodes.DBMS
+
+
+    properties: 
+      root_password:
+      admin_user:
+      port_binding:
+      ip_bindig:    
+      certificate:
+      app_user:
+      component_version:
+
+
+    interfaces:
+      Standard:
+        create:
+          implementation:
+          inputs:
+            ANSIBLE_VERBOSE: 
+
+
+        configure: 
+
+
+        start:
+
+
+        stop:
+
+
+        delete:
+
+
+  attributes:        
+    backup:
+    endpoint:
+    bucket_name:
+    
+    
+
+  

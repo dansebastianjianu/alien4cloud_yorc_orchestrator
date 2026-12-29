@@ -1,0 +1,6 @@
+---
+- name: "Stop Jboss application self-url monitoring ( patrol label: [ jboss_patrol_{{ ARTIFACTID }}_url ] )"
+  hosts: all
+  gather_facts: yes
+  roles:
+    - { role: role_supervision_url, patrol_action: "delete", pat_label: "toto", when: ENABLE_MONITORING|bool }

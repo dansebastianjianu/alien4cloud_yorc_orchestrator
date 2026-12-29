@@ -1,0 +1,28 @@
+---
+- hosts: all
+  gather_facts: true
+  name: Undeploy HTTPD
+  tasks:
+
+    - name: Stop HTTPD
+      become: true
+      systemd:
+        enabled: false
+        state: stopped
+        name: httpd
+      ignore_errors: true
+
+    - name: Remove HTTPD conf
+      become: true
+      file:
+        path: "/etc/httpd/conf/{{ item }}"
+        state: "absent"
+      with_items:
+        - httpd.conf
+
+    - name: Undeploy HTTPD 
+      become: true
+      yum:
+        name: "httpd"
+        state: "absent"
+    

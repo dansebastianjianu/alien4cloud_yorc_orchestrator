@@ -1,0 +1,375 @@
+---
+- name: Install Yorc et ses amis
+  hosts: localhost
+  connection: local
+  become: true
+  tasks:
+
+#    - name: Create application group
+#      group:
+#        name: "{{ item }}"
+#        state: present
+#        gid: 1750
+#      with_items:
+#        - "{{ appgroup }}"
+#
+#    - name: Create "{{ appuser }}"
+#      user:
+#        name: "{{ item }}"
+#        shell: /bin/bash
+#        groups: "{{ appgroup }}"
+#        append: yes
+#      with_items:
+#        - "{{ appuser }}"
+
+    - name: Create directory structure
+      file:
+        path: "/work/{{ item }}"
+        owner: "{{ appuser }}"
+        group: "{{ appgroup }}"
+        mode: '0750'
+        state: directory
+      with_items:
+        - backup
+        - logs
+        - exploit
+        - tmp
+        - virtual_env
+
+    - name: Create directory structure for consul
+      file:
+        path: "{{ item }}"
+        owner: "{{ appuser }}"
+        group: "{{ appgroup }}"
+        mode: '0755'
+        state: directory
+      with_items:
+        - "{{ consul_conf_path }}"
+        - "{{ consul_data_path }}"
+        - "{{ yorc_home_path }}"
+        - "{{ yorc_conf_path }}"
+        - "{{ yorc_plugins_path }}"
+        - "{{ yorc_data_path }}"
+        - "{{ yorc_bin_path }}"
+        - "{{ yorc_env_file_path }}"
+        - "{{ terraform_plugins_path }}"
+
+    - name: Apt update
+      shell: "sudo apt update"
+
+    - name: Install stuff
+      apt:
+        name: "{{ item }}"
+        state: latest
+      with_items:
+         - less
+         - cron
+         - unzip
+         - krb5-user
+         - libkrb5-dev
+         - krb5-config
+         - dnsutils
+         - selinux-utils
+         - python3-pip
+         - python3-virtualenv
+         - python3-selinux
+         - openssl
+         - unzip
+         - gnupg2
+         - curl
+         - wget
+         - net-tools
+         - openjdk-11-jdk
+         - apt-transport-https 
+         - ca-certificates 
+
+
+#    - name: Le virtualenv
+#      pip:
+#        name: "{{ item }}"
+#        virtualenv: /work/virtual_env
+#        virtualenv_command: /usr/bin/virtualenv
+#        virtualenv_python: python3
+#      with_items:
+#        - ansible
+#        - ansible-base
+#        - bcrypt
+#        - boto3
+#        - botocore
+#        - certifi
+#        - cffi
+#        - chardet
+#        - configparser
+#        - cryptography
+#        - distro
+#        - docutils
+#        - future
+#        - hvac
+#        - idna
+#        - jinja2
+#        - jmespath
+#        - markupsafe
+#        - packaging
+#        - paramiko
+#        - pycparser
+#        - pycrypto
+#        - pykerberos
+#        - pymongo
+#        - pynacl
+#        - pyparsing
+#        - python-dateutil
+#        - pyyaml
+#        - requests
+#        - requests-kerberos
+#        - s3transfer
+#        - selinux
+#        - six
+#        - urllib3
+#        - tenacity
+
+    - name: Check if yorc is allready present
+      stat:
+        path: "{{ yorc_bin_path }}/yorc"
+      register: yorc_binary
+
+    - name: Install Yorc
+      unarchive:
+           dest: "{{ yorc_bin_path }}"
+           src: "https://github.com/ystia/yorc/releases/download/v4.3.0/yorc-4.3.0.tgz"
+           remote_src: yes
+      when: not yorc_binary.stat.exists
+
+    - name: Deploy Yorc env file 
+      template:
+        src: "templates/yorc.env"
+        dest: "{{ yorc_env_file_path }}/yorc.env"
+
+    - name: Deploy yorc pem key
+      template:
+        src: "templates/yorc.pem"
+        dest: "/home/ubuntu/.ssh/yorc.pem"
+
+    - name: Check if Consul exists
+      stat:
+        path: "/usr/local/bin/consul"
+      register: consul_binary
+
+    - name: Install Consul
+      become: true
+      unarchive:
+           dest: "/usr/local/bin"
+           src: "https://releases.hashicorp.com/consul/1.8.4/consul_1.8.4_linux_amd64.zip"
+           remote_src: yes
+      when: not consul_binary.stat.exists
+
+    - name: Chwon consul
+      shell: "chown -R {{ appuser }}:{{ appgroup }} /usr/local/bin/consul"
+
+    - name: Deploy Consul conf file
+      template:
+        src: "templates/consul_config.json.j2"
+        dest: "{{ consul_conf_path }}/consul.json"
+
+    - name: Create Yorc and Consul services
+      template:
+        src: "templates/{{ item }}.service.j2"
+        dest: "/etc/systemd/system/{{ item }}.service"
+      with_items:
+        - consul
+        - yorc
+
+    - name: Start consul
+      become: true
+      systemd:
+        enabled: true
+        daemon-reload: true
+        state: restarted
+        name: consul
+
+    - name: Truster ma machine pour ES
+      shell: "wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | sudo apt-key add -"
+
+    - name: Truster ma machine pour TF
+      shell: "wget -qO - terraform.gpg https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/terraform-archive-keyring.gpg"
+
+    - name: Enable repo ES
+      become: true
+      shell: "echo 'deb https://artifacts.elastic.co/packages/6.x/apt stable main' > /etc/apt/sources.list.d/elastic-6.x.list"
+  
+    - name: Definition var1
+      shell: "dpkg --print-architecture"
+      register: archi_tf
+
+    - name: Definition var2
+      shell: "lsb_release -cs"
+      register: release_tf
+
+    - name: Enable repo TF
+      become: true
+      shell: "echo 'deb [arch={{ archi_tf.stdout }} signed-by=/usr/share/keyrings/terraform-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ release_tf.stdout }} main' > /etc/apt/sources.list.d/terraform.list"
+
+    - name: Apt update
+      shell: "sudo apt update"
+
+    - name: Download les binaires ES
+      apt:
+        name: elasticsearch
+
+    - name: Download and install TF
+      apt:
+        name: terraform
+
+
+    - name: Download TF plugins
+      shell: "wget {{ item }}"
+      args:
+        chdir: "/tmp"
+      with_items:
+        - "https://releases.hashicorp.com/terraform-provider-consul/2.1.0/terraform-provider-consul_2.1.0_linux_amd64.zip"
+        - "https://releases.hashicorp.com/terraform-provider-null/1.0.0/terraform-provider-null_1.0.0_linux_amd64.zip"
+        - "https://releases.hashicorp.com/terraform-provider-aws/1.36.0/terraform-provider-aws_1.36.0_linux_amd64.zip"
+        - "https://releases.hashicorp.com/terraform-provider-google/1.18.0/terraform-provider-google_1.18.0_linux_amd64.zip"
+        - "https://releases.hashicorp.com/terraform-provider-openstack/1.32.0/terraform-provider-openstack_1.32.0_linux_amd64.zip"
+
+    - name: Install TF plugins
+      shell: "unzip -o {{ item }} -d {{ terraform_plugins_path }} && rm /tmp/{{ item }}"
+      args:
+        chdir: "/tmp"
+      with_items:
+        - "terraform-provider-consul_2.1.0_linux_amd64.zip"
+        - "terraform-provider-null_1.0.0_linux_amd64.zip"
+        - "terraform-provider-aws_1.36.0_linux_amd64.zip"
+        - "terraform-provider-google_1.18.0_linux_amd64.zip"
+        - "terraform-provider-openstack_1.32.0_linux_amd64.zip" 
+
+    - name: Set credentials
+      become: true
+      shell: "chmod 775 {{ terraform_plugins_path }}/*"
+
+    - name: Set owner
+      become: true
+      shell: "chown {{ appuser }}:{{ appgroup }} {{ terraform_plugins_path }}/*"
+
+    - name: Create Java Symlink for ES
+      file:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        state: link
+      with_items:
+        - { src: "/usr/lib/jvm/java-11-openjdk-amd64/bin/java", dest: "/usr/bin/java11" }
+
+    - name: Add Specific JVM for Es
+      lineinfile:
+         path: /lib/systemd/system/elasticsearch.service 
+         insertbefore: 'EnvironmentFile=-/etc/default/elasticsearch'
+         line: 'Environment=ES_JAVA_HOME=/usr/bin/java11'
+    
+    - name: Deploy config file
+      template:
+         src: templates/elasticsearch.yml
+         dest: /etc/elasticsearch/elasticsearch.yml 
+
+    - name: Enable service ES and start
+      systemd:
+         name: elasticsearch
+         enabled: yes
+         state: started
+         daemon-reload: true
+      tags:
+        - es_start
+
+          #    - name: Set consul for debug
+          #      set_fact:
+          #        consul_master_token: "b95611e8-b555-572d-9bb2-2cc83136d4a2"
+
+
+    - name: Bootstrap Consul ACL in order to generate a master token
+      shell: "consul acl bootstrap"
+      register: bootstrap_acl
+      when: not (consul_master_token is defined)
+
+    - block:
+       
+        - name: Retrieve master token
+          set_fact:
+            consul_master_token: "{{ bootstrap_acl.stdout | regex_search('(?<=SecretID:)\\s+\\S+', multiline=True) | trim  }}" 
+          when: not (consul_master_token is defined)
+
+
+        - name: Debug
+          debug:
+            msg:
+              - "master token: {{ consul_master_token }}"
+
+
+        - name: Create agent token policy file
+          template:
+            src: "templates/acl-consul/{{ item }}"
+            dest: "/tmp/{{ item }}"
+          with_items:
+            - acl-agent.hcl
+            - acl-alien.hcl
+            - acl-anonymous.hcl
+            - acl-vault.hcl
+            - acl-yorc.hcl
+            - terraform-acl.hcl
+
+        - name: Create policy
+          shell: "consul acl policy create -name '{{ item.name }}' -description '{{ item.description }}' --token {{ consul_master_token  }} -rules @/tmp/{{ item.file }}"
+          with_items:
+            - { name : "agent-policy", description: "Agent Token Policy", file: "acl-agent.hcl" }
+            - { name : "alien-policy", description: "Alien Token Policy", file: "acl-alien.hcl" }
+            - { name : "anonymous-policy", description: "Anonymous Token Policy", file: "acl-anonymous.hcl" }
+            - { name : "vault-policy", description: "Vault Token Policy", file: "acl-vault.hcl" }
+            - { name : "yorc-policy", description: "Yorc Token Policy", file: "acl-yorc.hcl" }
+            - { name : "terraform-policy", description: "Terraform Token Policy", file: "terraform-acl.hcl" }
+
+        - name: Create a Consul agent token
+          shell: "consul acl token create -description 'Yorc Token' -policy-name 'yorc-policy' --token {{ consul_master_token  }}" 
+          register: yorc_token
+
+        - name: Retrieve yorc_token
+          set_fact:
+             yorc_token: "{{ yorc_token.stdout | regex_search('(?<=SecretID:)\\s+\\S+', multiline=True) | trim  }}"
+
+        - name: Ajout token consul 
+          vars:
+            consul_master_token: "{{ consul_master_token  }}"
+          template:
+             src: "templates/consul_config_master_config.json.j2"
+             dest: "{{ consul_conf_path }}/consul.json"
+
+        - name: Start consul
+          become: true
+          systemd:
+            enabled: true
+            daemon-reload: true
+            state: restarted
+            name: consul
+
+      tags: 
+       - config_consul
+
+
+    - block:
+
+        - name: Deploy fichiers config yorc
+          vars:
+            consul_yorc_token: "{{ yorc_token  }}"
+          template:
+            src: "{{ item.src }}" 
+            dest: "{{ yorc_conf_path }}/{{ item.dest }}"
+          with_items:
+             - { src: "templates/yorc_config.json.j2", dest: "config.json" }
+             - { src: "templates/yorc_locations.json.j2", dest: "locations.json" }
+
+        - name: Start yorc
+          systemd:
+            enabled: true
+            daemon-reload: true
+            state: restarted
+            name: yorc
+
+      tags:
+        - debug_1
+

@@ -1,0 +1,38 @@
+---
+- hosts: all
+  connection: local
+  name: Deploy K8S Cluster for Google
+  tasks:
+    - name: Copy TF google client configuration(credentials) file
+      template:
+        src: "cluster/client_config.json.j2"
+        dest: "{{ TMP_TF }}/google_K8S_Cluster/client_config.json"
+    
+    - name: Apply Terraform file to destroy the K8S cluster for google
+      terraform:
+        project_path: "{{ TMP_TF }}/google_K8S_Cluster"
+        state: absent
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "google_K8S_Cluster" 
+        variables:
+           location: "europe-west9-a"
+           project_id: "{{ PROJECT_ID }}"
+           region: "europe-west9"    
+      environment: 
+        GOOGLE_APPLICATION_CREDENTIALS: "{{ TMP_TF }}/google_K8S_Cluster/client_config.json"
+
+    - name: Delete TF google client configuration(credentials) file
+      file:
+        path: "{{ TMP_TF }}/google_K8S_Cluster/client_config.json"
+        state: absent
+
+    - name: Delete  main TF module folder
+      file:
+        path: "{{ TMP_TF }}/google_K8S_Cluster/modules"
+        state: absent
+    
+    - name: Delete TF folder 
+      file:
+        path: "{{ TMP_TF }}/google_K8S_Cluster"
+        state: absent

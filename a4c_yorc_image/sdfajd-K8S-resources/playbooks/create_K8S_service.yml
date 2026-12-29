@@ -1,0 +1,42 @@
+---
+- hosts: all
+  connection: local
+  name: Create K8S service for Whatever
+  tasks:
+    
+    - name: Debug
+      debug:
+        msg: "TMP_TF: {{ TMP_TF }}"
+    
+    - name: Create TF folder 
+      file:
+        path: "{{ TMP_TF }}/Service"
+        state: directory
+        
+    - name: Create main TF module folder
+      file:
+        path: "{{ TMP_TF }}/Service/service-{{ SERVICE_NAME }}"
+        state: directory
+        
+    - name: Copy TF Whatever K8S service provider file and variable file
+      template:
+        src: "deployments/{{ item }}.j2"
+        dest: "{{ TMP_TF }}/Service/service-{{ SERVICE_NAME }}/{{ item }}"
+      with_items:
+        - provider_kubernetes.tf
+        - variables.tf
+        - service.tf
+           
+    - name: Apply Terraform file to create the K8S service for Whatever
+      terraform:
+        project_path: "{{ TMP_TF }}/Service/service-{{ SERVICE_NAME }}"
+        state: present
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "Service-{{ SERVICE_NAME }}" 
+        variables:
+           host: "{{ HOST }}"
+           client_certificate: "{{ CLIENT_CERTIFICATE | b64decode }}"
+           cluster_access_token: "{{ CLUSTER_ACCESS_TOKEN | b64decode }}"
+           client_key: "{{ CLIENT_KEY | b64decode }}"
+           cluster_ca_certificate: "{{ CLUSTER_CA_CERTIFICATE | b64decode }}"

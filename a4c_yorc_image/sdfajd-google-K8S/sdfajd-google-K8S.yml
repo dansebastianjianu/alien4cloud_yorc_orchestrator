@@ -1,0 +1,82 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: sdfajd-google-K8S
+  template_version: 1.0.0-SNAPSHOT
+  template_author: tonpere
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+  - sdfajd-k8s-resources:1.0.0-SNAPSHOT
+
+
+# artifact_types:
+#   org.alien4cloud.artifacts.AnsiblePlaybook:
+#     description: "Alien4Cloud Ansible Playbook artifact type"
+#     derived_from: tosca.artifacts.Root
+#     mime_type: application/zip
+#     file_ext: [ansible]
+
+capability_types:
+  sdf.capabilities.DeploymentTargetPort:
+    derived_from: tosca.capabilities.Endpoint
+
+relationship_types:
+  sdf.relationships.ServiceExposesDeployment:
+    derived_from: tosca.relationships.ConnectsTo
+    valid_target_types: [sdf.capabilities.DeploymentTargetPort]  
+
+node_types:
+
+  sdfajd.nodes.GoogleK8SCluster:
+    derived_from: sdfajd.nodes.K8SCluster
+    description: Google K8S Cluster
+    properties: 
+      project_id:
+        type: string
+        default: "project_id"
+      private_key_id:
+        type: string
+        default: "private_key_id"
+      private_key:
+        type: string
+        default: "private_key"
+      client_email:
+        type: string
+        default: "client_email"
+      client_id:
+        type: string
+        default: "client_id"
+    capabilities:
+      host:
+        type: tosca.capabilities.Container
+      endpoint:
+        type: tosca.capabilities.Endpoint
+               
+
+    interfaces:
+      Standard:
+        create:
+          inputs:
+            PROJECT_ID: { get_property: [SELF,project_id] }
+            PRIVATE_KEY_ID: { get_property: [SELF,private_key_id] }
+            PRIVATE_KEY: { get_property: [SELF,private_key] }
+            CLIENT_EMAIL: { get_property: [SELF, client_email] }
+            CLIENT_ID: { get_property: [SELF,client_id] }
+          implementation: playbooks/create_K8S_cluster.yml
+        delete:
+          inputs:
+            PROJECT_ID: { get_property: [SELF,project_id] }
+            PRIVATE_KEY_ID: { get_property: [SELF,private_key_id] }
+            PRIVATE_KEY: { get_property: [SELF,private_key] }
+            CLIENT_EMAIL: { get_property: [SELF, client_email] }
+            CLIENT_ID: { get_property: [SELF,client_id] }
+          implementation: playbooks/delete_K8S_cluster.yml 
+    attributes:
+      ip_address: { get_operation_output: [ SELF, Standard, create, ip_address ] } 
+      CLUSTER_CA_CERTIFICATE: { get_operation_output: [ SELF, Standard, create, cluster_ca_certificate ] }
+      CLUSTER_ACCESS_TOKEN: { get_operation_output: [ SELF, Standard, create, cluster_access_token ] }
+      CLUSTER_HOSTNAME: { get_operation_output: [ SELF, Standard, create, host ] }     
+
+

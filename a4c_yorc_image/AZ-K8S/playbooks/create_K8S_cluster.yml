@@ -1,0 +1,48 @@
+---
+- hosts: all
+  connection: local
+  gather_facts: true
+  name: Deploy K8S Cluster for Azure
+  tasks:
+        
+    - name: Set IP
+      set_fact:
+         ip_address: "localhost"
+      
+    - name: Create TF folder 
+      file:
+        path: "{{ TMP_TF }}/AZ_K8S_Cluster"
+        state: directory
+             
+    - name: Copy TF Azure main files
+      template:
+        src: "cluster/{{ item }}"
+        dest: "{{ TMP_TF }}/AZ_K8S_Cluster/{{ item }}"
+      with_items:
+        - main.tf
+        - variables.tf
+        - outputs.tf
+    
+    - name: Apply Terraform file to create the K8S cluster for Azure
+      terraform:
+        project_path: "{{ TMP_TF }}/AZ_K8S_Cluster"
+        state: present
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "AZ_K8S_Cluster" 
+        variables:
+           serviceprinciple_id: "{{ SERVICEPRINCIPLE_ID }}"
+           serviceprinciple_key: "{{ SERVICEPRINCIPLE_KEY }}"
+           tenant_id: "{{ TENANT_ID }}"
+           subscription_id: "{{ SUBSCRIPTION_ID }}"
+           kubernetes_version: "{{ CLUSTER_VERSION }}"
+           location: "westeurope"
+           ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDBPjThOng0GRUqgntRQ3qIntvrmol+hML+eNPDb8eZn6VHQQUUMhl126xHVljhevwcrpUQAKxu0rgWeDx7GYR3dEOgfgaMMlCxFGzx8yvs9N0mhr1CIJP62CnP8mBeSxWuAv4LTX8zOe0zZRRXtjBGjGBzJFOsH0hDxvrofV7y+SJzGWLNa2ahQLPiIRMoEfbsDtFDy+O6rivKz7UnUirK1vDIjRJkONvofLgZ4ncytGJPT02VEaknGjDZfyJySMumtQNY1O6tbJ1M5ejfbIprgaOoRitalBMtv7SpyKJLCAPUE7n2nBVyNxjKpCOvH+6BzUBHg3jfF/T3SCghs8aKOV4jRwMnpb7ls4FHWVN1NMSwbokJC9w9x5b8+1ZikyDndVo43j0Kw+y0Zd9dbFBOiHHJrV16OL4Vmgk2zWVGXvqwf6zpf40gp9hjTIP1QVSTgJEahSh7AfAdraxgoeTPB0eSRCQZLyrPdEjfC1v2y4mKfIoTkpHCokEejW0VKogqrl6sW9S/pZccX1gUPgYou3VEKjEJ4KdRMFdgi+5Ec05ec7wkUoGldm7dXesxhNbqXYYwPcU3yDLSAvcWdw+Wejhh1W9f0LGmJsKe90ddSryd3gl/9Hm+nMwOanin7+uQ03J81deH/T8FeBTHGgq3xBW2IYjNpFGBCn3cxb5rLQ== lenovo@DESKTOP-SFLMI7G"
+      register: k8s_cluster_output
+       
+    - name: Set facts
+      set_fact:
+        cluster_ca_certificate: "{{ k8s_cluster_output.outputs['cluster_ca_certificate'].value }}"
+        client_certificate: "{{ k8s_cluster_output.outputs['client_certificate'].value }}"
+        client_key: "{{ k8s_cluster_output.outputs['client_key'].value }}"
+        host: "{{ k8s_cluster_output.outputs['host'].value }}"

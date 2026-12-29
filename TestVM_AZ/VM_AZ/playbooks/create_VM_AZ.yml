@@ -1,0 +1,42 @@
+---
+- hosts: all
+  connection: local
+  gather_facts: true
+  name: Deploy VM AZ
+  tasks:
+        
+    - name: Set IP
+      set_fact:
+         ip_address: "localhost"
+      
+    - name: Create TF folder 
+      file:
+        path: "{{ TMP_TF }}/VM_AZ_{{ SERVERNAME }}"
+        state: directory
+             
+    - name: Copy TF Azure main files
+      template:
+        src: "templates/{{ item }}.j2"
+        dest: "{{ TMP_TF }}/VM_AZ_{{ SERVERNAME }}/{{ item }}"
+      with_items:
+        - main.tf
+        - variables.tf
+        - output.tf
+        - providers.tf
+        - data.tf
+    
+    - name: Apply Terraform file to create VM Server on Azure
+      terraform:
+        project_path: "{{ TMP_TF }}/VM_AZ_{{ SERVERNAME }}"
+        state: present
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "AZ_Server_{{ SERVERNAME }}" 
+        variables:
+           serviceprinciple_id: "{{ SERVICEPRINCIPLE_ID }}"
+           serviceprinciple_key: "{{ SERVICEPRINCIPLE_KEY }}"
+           tenant_id: "{{ TENANT_ID }}"
+           subscription_id: "{{ SUBSCRIPTION_ID }}"
+           location: "westeurope"
+           ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCRpq/nt2JyGr19Evb9pIagZ8IZ+NK9UIEt7hejPNhMd19tODms3dPTR5z/QWn8XOCaW0fyc2+G7yT6AIq/huWeLKPnftxKTuOGN0QZhOwfZSg5P3HS0gUN1aWQbMDobmNegsEFho4SZDYBwlLOUE65LXl18vpG4HhvG24rt5DXykj7K23f1qR5FenqCewqH8rQTcP9RKnHUla3X8iS1oRnCTxyWXj2ZhkpDX/3Y5UzRxe0Ec9/DaU1A8vPERSMVoqjRPnHIPpSKJKY2YfUyfUSzdGrB7ifrEHyjn6BgPnT1E9LmCmMBQ48du4ZdWKS1ZTSlFlsgfKdoM4l8y1G+gQt"
+      register: vm_az_output

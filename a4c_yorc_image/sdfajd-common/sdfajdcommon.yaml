@@ -1,0 +1,25 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: sdfajd-common
+  template_version: 1.0.1-SNAPSHOT
+  template_author: fsnode
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+
+
+artifact_types:
+  org.alien4cloud.artifacts.AnsiblePlaybook:
+    description: "sdfajd ansible package (playbooks + roles + ..."
+    derived_from: tosca.artifacts.Root
+    mime_type: application/zip
+    file_ext: [ansible]
+
+  alien.artifacts.AnsiblePlaybook:
+    description: "sdfajd ansible single playbook"
+    derived_from: tosca.artifacts.Root
+    mime_type: application/x-yaml
+    file_ext: [playml]    
+

@@ -1,0 +1,66 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: sdfajd-compute
+  template_version: 1.0.6-SNAPSHOT
+  template_author: fsnode
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+  - sdfajd-common:1.0.1-SNAPSHOT
+
+
+# artifact_types:
+#   org.alien4cloud.artifacts.AnsiblePlaybook:
+#     description: "Alien4Cloud Ansible Playbook artifact type"
+#     derived_from: tosca.artifacts.Root
+#     mime_type: application/zip
+#     file_ext: [ansible]
+
+node_types:
+  sdfajd.nodes.Compute:
+    derived_from: tosca.nodes.Root
+    description: HAha
+    properties: 
+      hostname:
+        type: string
+        default: "je suis un petit etre froid"
+    capabilities:
+      host:
+        type: tosca.capabilities.Container
+      endpoint:
+        type: tosca.capabilities.Endpoint
+    attributes:
+      ip_address: { get_operation_output: [ SELF, Standard, create, ip_address ] } 
+    interfaces:
+      Standard:
+        create:
+          inputs:
+            ANSIBLE_VERBOSE: false
+            PLAYBOOK_ENTRY: create.ansible
+            HOSTNAME: { get_property: [ SELF, hostname ] }
+          implementation: playbook/create.ansible
+
+
+
+  sdfajd.nodes.WriteATestFileInCompute:
+    derived_from: tosca.nodes.Root
+    properties: 
+      stringtowriteintofile:
+        type: string
+        default: "je suis un gros etre froid"
+    requirements:
+    - host: 
+        capability: tosca.capabilities.Container
+        relationship: tosca.relationships.HostedOn
+    interfaces:
+      Standard:
+        create:
+          inputs:
+            ANSIBLE_VERBOSE: false
+            PLAYBOOK_ENTRY: write_a_test_file_in_compute.ansible
+            STUFF_TO_WRITE: { get_property: [ SELF, stringtowriteintofile ] }
+          implementation: playbook/write_a_test_file_in_compute.ansible
+
+

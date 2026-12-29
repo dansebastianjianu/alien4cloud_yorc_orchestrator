@@ -1,0 +1,8 @@
+- name: Deployes application in JBoss server
+  hosts: all
+  become: true
+  roles:
+    - { 
+    role: role_jboss-app,
+    task_name: 'configure-jboss-app'
+    }

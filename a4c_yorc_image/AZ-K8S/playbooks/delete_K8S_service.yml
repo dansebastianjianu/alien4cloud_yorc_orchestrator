@@ -1,0 +1,28 @@
+---
+- hosts: all
+  connection: local
+  name: Delete K8S Service for Azure
+  tasks:
+    
+    - name: Apply Terraform file to destroy the K8S service for Azure
+      terraform:
+        project_path: "{{ TMP_TF }}/AZ_K8S_Service/deploy-{{ SERVICE_NAME }}"
+        state: absent
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "AZ_K8S_Service-{{ SERVICE_NAME }}" 
+        variables:
+           host: "{{ HOST }}"
+           client_certificate: "{{ CLIENT_CERTIFICATE | b64decode }}"
+           client_key: "{{ CLIENT_KEY | b64decode }}"
+           cluster_ca_certificate: "{{ CLUSTER_CA_CERTIFICATE | b64decode }}"
+    
+    - name: Create main TF module folder
+      file:
+        path: "{{ TMP_TF }}/AZ_K8S_Service/deploy-{{ SERVICE_NAME }}"
+        state: absent
+    
+    - name: Create TF folder 
+      file:
+        path: "{{ TMP_TF }}/AZ_K8S_Service"
+        state: absent

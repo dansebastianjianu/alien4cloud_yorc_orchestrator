@@ -1,0 +1,29 @@
+- name: Download artifact
+  hosts: localhost
+  connection: localhost
+  roles:
+    - { 
+    role: role_jboss-app,
+    task_name: 'download-app'
+    }
+
+- name: Deployes application in JBoss server
+  hosts: all
+  become: true
+  roles:
+    - {
+    role: role_jboss-app,
+    task_name: 'common'
+    }
+    - { 
+    role: role_jboss-app,
+    task_name: 'create-jboss-app'
+    }
+
+- name: "Install KM files needed by the Patrol Agent urls monitor"
+  hosts: all
+  #become: true
+  gather_facts: yes
+  roles:
+    - { role: role_supervision_url, patrol_action: "create", when: ENABLE_MONITORING|bool }
+    

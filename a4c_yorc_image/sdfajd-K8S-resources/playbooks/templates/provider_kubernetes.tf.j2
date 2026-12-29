@@ -1,0 +1,11 @@
+
+provider "kubernetes" {
+    host                   =  var.host
+{% if CLIENT_KEY != "" and CLIENT_CERTIFICATE != "" %}
+    client_certificate     =  var.client_certificate
+    client_key             =  var.client_key
+{% elif CLUSTER_ACCESS_TOKEN != "" %}
+    token = var.cluster_access_token
+{% endif %}
+    cluster_ca_certificate =  var.cluster_ca_certificate
+}

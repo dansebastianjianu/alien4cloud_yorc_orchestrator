@@ -1,0 +1,30 @@
+# Terraform: providers, state and variable values (may contain secrets)
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+crash.*.log
+# .terraform.lock.hcl is deliberately NOT ignored: commit it
+
+# Keys and credentials
+*.pem
+*.key
+*.ppk
+.env
+Tutorial AZ/PK/
+
+# Binaries and generated packages
+*.exe
+*.zip
+*.tar
+*.tar.gz
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

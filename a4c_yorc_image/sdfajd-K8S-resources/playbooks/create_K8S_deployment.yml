@@ -1,0 +1,42 @@
+---
+- hosts: all
+  connection: local
+  name: Create K8S Deployement for Whatever
+  tasks:
+    
+    - name: Debug
+      debug:
+        msg: "TMP_TF: {{ TMP_TF }}"
+    
+    - name: Create TF folder 
+      file:
+        path: "{{ TMP_TF }}/Deployments"
+        state: directory
+        
+    - name: Create main TF module folder
+      file:
+        path: "{{ TMP_TF }}/Deployments/deploy-{{ DEPLOYMENT_NAME }}"
+        state: directory
+        
+    - name: Copy TF Whatever K8S deployment provider file and variable file
+      template:
+        src: "deployments/{{ item }}.j2"
+        dest: "{{ TMP_TF }}/Deployments/deploy-{{ DEPLOYMENT_NAME }}/{{ item }}"
+      with_items:
+        - provider_kubernetes.tf
+        - variables.tf
+        - deployment.tf
+           
+    - name: Apply Terraform file to create the K8S deployment for Whatever
+      terraform:
+        project_path: "{{ TMP_TF }}/Deployments/deploy-{{ DEPLOYMENT_NAME }}"
+        state: present
+        force_init: yes
+        binary_path: "{{ TF_BIN_PATH }}"
+        workspace: "Deployments-{{ DEPLOYMENT_NAME }}" 
+        variables:
+           host: "{{ HOST }}"
+           client_certificate: "{{ CLIENT_CERTIFICATE | b64decode }}"
+           cluster_access_token: "{{ CLUSTER_ACCESS_TOKEN | b64decode }}"
+           client_key: "{{ CLIENT_KEY | b64decode }}"
+           cluster_ca_certificate: "{{ CLUSTER_CA_CERTIFICATE | b64decode }}"

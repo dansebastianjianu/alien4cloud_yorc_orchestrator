@@ -1,0 +1,32 @@
+---
+- hosts: all
+  gather_facts: true
+  name: Deploy NGINX
+  tasks:
+      
+    - name: install nginx
+      become: true
+      package: 
+        #use_backend: dnf4
+        name: nginx 
+        state: latest
+
+    - name: Configure NGINX
+      become: true
+      template:
+        src: "{{ item }}.j2"
+        dest: "/etc/nginx/{{ item }}"
+      with_items:
+        - nginx.conf
+    
+    - name: Daemon Reload
+      become: true
+      systemd:
+        daemon-reload: true
+
+    - name: Restart NGINX
+      become: true
+      systemd:
+        enabled: true
+        state: restarted
+        name: nginx

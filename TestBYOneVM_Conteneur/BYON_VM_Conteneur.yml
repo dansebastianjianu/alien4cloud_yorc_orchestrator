@@ -1,0 +1,58 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: byon-conteneur-vm-azure
+  template_version: 1.0.1-SNAPSHOT
+  template_author: tondj
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+  - sdfajd-common:1.0.1-SNAPSHOT
+  
+
+# artifact_types:
+#   org.alien4cloud.artifacts.AnsiblePlaybook:
+#     description: "Alien4Cloud Ansible Playbook artifact type"
+#     derived_from: tosca.artifacts.Root
+#     mime_type: application/zip
+#     file_ext: [ansible]
+
+capability_types:
+  sdf.capabilities.DeploymentTargetPort:
+    derived_from: tosca.capabilities.Endpoint
+
+relationship_types:
+  sdf.relationships.ServiceExposesDeployment:
+    derived_from: tosca.relationships.ConnectsTo
+    valid_target_types: [sdf.capabilities.DeploymentTargetPort]  
+
+node_types:
+  sdfajd.nodes.BYON_AZConteneur:
+    derived_from: tosca.nodes.Root
+    description: Bring your own Compute Azure
+    properties: 
+      public_ip:
+        type: string
+            
+    capabilities:
+      host:
+        type: tosca.capabilities.Container
+      endpoint:
+        type: yorc.capabilities.Endpoint.ProvisioningAdmin
+              
+    interfaces:
+      Standard:
+        create:
+          inputs:
+            PLAYBOOK_ENTRY: create_BYON_VM_AZ.ansible
+            PUBLIC_IP: { get_property: [SELF, public_ip] }
+          implementation: playbooks/create_BYON_VM_AZ.ansible
+        delete:
+          inputs:
+            PLAYBOOK_ENTRY: delete_BYON_VM_AZ.ansible
+            PUBLIC_IP: { get_property: [SELF, public_ip] }
+          implementation: playbooks/delete_BYON_VM_AZ.ansible
+    attributes:
+      ip_address: { get_property: [SELF, public_ip] }
+      hostname: { get_property: [SELF, public_ip] }

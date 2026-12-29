@@ -1,0 +1,12 @@
+- name: Undeployes application from JBoss server
+  hosts: all
+  become: true
+  roles:
+    - {
+    role: role_jboss-app,
+    task_name: 'common'
+    }
+    - {
+    role: role_jboss-app,
+    task_name: 'delete-jboss-app'
+    }

@@ -1,0 +1,9 @@
+---
+# Create service SystemD
+# Configure certifcate (si present)
+# ajouter sudoers
+# configuration Monitoring (selon solution) - Prometheus , AppDyn... etc
+# configuration Alerting (selon solution)
+# set_fact Monitoring / Alerting OK
+
+# Start APM

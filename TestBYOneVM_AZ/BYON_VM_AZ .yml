@@ -1,0 +1,96 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: byon-vm-byon-azure
+  template_version: 1.0.0-SNAPSHOT
+  template_author: tondj
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+  - sdfajd-common:1.0.1-SNAPSHOT
+
+
+# artifact_types:
+#   org.alien4cloud.artifacts.AnsiblePlaybook:
+#     description: "Alien4Cloud Ansible Playbook artifact type"
+#     derived_from: tosca.artifacts.Root
+#     mime_type: application/zip
+#     file_ext: [ansible]
+
+capability_types:
+  sdf.capabilities.DeploymentTargetPort:
+    derived_from: tosca.capabilities.Endpoint
+
+relationship_types:
+  sdf.relationships.ServiceExposesDeployment:
+    derived_from: tosca.relationships.ConnectsTo
+    valid_target_types: [sdf.capabilities.DeploymentTargetPort]  
+
+node_types:
+  sdfajd.nodes.BYON_AZCompute:
+    derived_from: tosca.nodes.Compute
+    description: Bring your own Compute Azure
+    properties:
+      num_cpus:
+        type: integer
+        constraints:
+          -  greater_than: 0
+        description: Number of (actual or virtual) CPUs associated with the Compute node.
+      mem_size:
+        type: integer
+        constraints:
+          - greater_than: 0
+        description: Size of memory, in Megabytes (MB), available to applications running on the Compute node.
+      disk_size:
+        type: integer
+        constraints:
+          - greater_than: 0
+        description: Size of the local disk, in Gigabytes (GB), available to applications running on the Compute node.
+      os_arch:
+        type: string
+        required: true
+        default: "x86_64"
+        constraints:
+          - valid_values: ["x86_32", "x86_64"]
+        description: The host Operating System (OS) architecture.
+      os_type:
+        type: string
+        required: true
+        default: "linux"
+        constraints:
+          - valid_values: ["linux", "aix", "mac os", "windows"]
+        description: The host Operating System (OS) type.
+      os_distribution:
+        type: string
+        description: The host Operating System (OS) distribution.
+      os_version:
+        type: string
+        description: The host Operating System version. 
+      public_ip:
+        type: string
+
+    requirements:
+      - host: 
+          capability: tosca.capabilities.Container
+          relationship: tosca.relationships.HostedOn        
+            
+    capabilities:
+      host:
+        type: tosca.capabilities.Container
+      endpoint:
+        type: tosca.capabilities.Endpoint
+              
+    interfaces:
+      Standard:
+        create:
+          inputs:
+            PUBLIC_IP: { get_property: [SELF, public_ip] }
+          implementation: playbooks/create_BYON_VM_AZ.yml
+        delete:
+          inputs:
+            PUBLIC_IP: { get_property: [SELF, public_ip] }
+          implementation: playbooks/delete_BYON_VM_AZ.yml 
+    attributes:
+      ip_address: { get_property: [SELF, public_ip] }
+      hostname: { get_property: [SELF, public_ip] }

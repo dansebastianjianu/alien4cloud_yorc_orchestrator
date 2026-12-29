@@ -1,0 +1,138 @@
+imports:
+  - yorc-types:1.1.0
+  - tosca-normative-types:1.0.0-ALIEN20
+  - k8s-azure:1.0.0-SNAPSHOT
+
+topology_template:
+  node_templates:
+    K8SCluster:
+      metadata:
+        a4c_edit_x: 103
+        a4c_edit_y: "-83"
+      type: sdfajd.nodes.K8SCluster
+      properties:
+        subscription_id: ""
+        serviceprinciple_id: ""
+        serviceprinciple_key: ""
+        tenant_id: ""
+      capabilities:
+        endpoint:
+          properties:
+            protocol: tcp
+            secure: false
+            network_name: PRIVATE
+            initiator: source
+    K8SDeployment_db:
+      type: sdfajd.nodes.K8SDeployment
+      properties:
+        deployment_name: db
+        image_name: "dockersamples/k8s-wordsmith-db"
+        replicas: 1
+        container_port: 5432
+      requirements:
+        - hostedOnK8SClusterHost:
+            type_requirement: host
+            node: K8SCluster
+            capability: tosca.capabilities.Container
+            relationship: tosca.relationships.HostedOn
+      capabilities:
+        service:
+          properties:
+            protocol: tcp
+            secure: false
+            network_name: PRIVATE
+            initiator: source
+    K8SService_db:
+      type: sdfajd.nodes.K8SService
+      properties:
+        service_name: db
+        port: 5432
+        target_port: 5432
+        service_type: ClusterIP
+      requirements:
+        - hostedOnK8SClusterHost:
+            type_requirement: host
+            node: K8SCluster
+            capability: tosca.capabilities.Container
+            relationship: tosca.relationships.HostedOn
+        - serviceExposesDeploymentK8SDeploymentService:
+            type_requirement: deployment
+            node: K8SDeployment_db
+            capability: sdf.capabilities.DeploymentTargetPort
+            relationship: sdf.relationships.ServiceExposesDeployment
+    K8SDeployment_api:
+      type: sdfajd.nodes.K8SDeployment
+      properties:
+        deployment_name: words
+        image_name: "dockersamples/k8s-wordsmith-api"
+        replicas: 5
+        container_port: 8080
+      requirements:
+        - hostedOnK8SClusterHost:
+            type_requirement: host
+            node: K8SCluster
+            capability: tosca.capabilities.Container
+            relationship: tosca.relationships.HostedOn
+      capabilities:
+        service:
+          properties:
+            protocol: tcp
+            secure: false
+            network_name: PRIVATE
+            initiator: source
+    K8SService_api:
+      type: sdfajd.nodes.K8SService
+      properties:
+        service_name: words
+        port: 8080
+        target_port: 8080
+        service_type: ClusterIP
+      requirements:
+        - hostedOnK8SClusterHost:
+            type_requirement: host
+            node: K8SCluster
+            capability: tosca.capabilities.Container
+            relationship: tosca.relationships.HostedOn
+        - serviceExposesDeploymentK8SDeployment2Service:
+            type_requirement: deployment
+            node: K8SDeployment_api
+            capability: sdf.capabilities.DeploymentTargetPort
+            relationship: sdf.relationships.ServiceExposesDeployment
+    K8SDeployment_web:
+      type: sdfajd.nodes.K8SDeployment
+      properties:
+        deployment_name: web
+        image_name: "dockersamples/k8s-wordsmith-web"
+        replicas: 1
+        container_port: 80
+      requirements:
+        - hostedOnK8SClusterHost:
+            type_requirement: host
+            node: K8SCluster
+            capability: tosca.capabilities.Container
+            relationship: tosca.relationships.HostedOn
+      capabilities:
+        service:
+          properties:
+            protocol: tcp
+            secure: false
+            network_name: PRIVATE
+            initiator: source
+    K8SService_web:
+      type: sdfajd.nodes.K8SService
+      properties:
+        service_name: web
+        port: 8081
+        target_port: 80
+        service_type: LoadBalancer
+      requirements:
+        - hostedOnK8SClusterHost:
+            type_requirement: host
+            node: K8SCluster
+            capability: tosca.capabilities.Container
+            relationship: tosca.relationships.HostedOn
+        - serviceExposesDeploymentK8SDeployment3Service:
+            type_requirement: deployment
+            node: K8SDeployment_web
+            capability: sdf.capabilities.DeploymentTargetPort
+            relationship: sdf.relationships.ServiceExposesDeployment

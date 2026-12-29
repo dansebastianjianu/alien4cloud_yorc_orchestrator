@@ -1,0 +1,74 @@
+{
+	"server_graceful_shutdown_timer": "5m",
+	"wf_step_graceful_termination_timeout": "2m",
+	"http_adress": "0.0.0.0",
+        "http_port": 9000,
+	"plugins_directory": "{{ yorc_plugins_path }}",
+        "ressources_prefix": "",
+	"workers_number": "10",
+	"working_directory": "{{ yorc_data_path }}",
+	"server_id": "{{ ansible_hostname }}",
+	"disable_ssh_agent": "false",
+	"concurrency_limit_for_upgrades": 10,
+	"consul": {
+		"address": "{{ consul_addr }}",
+		"token": "{{ consul_yorc_token }}",
+                "datacenter": "{{ consul_datacenter }}",
+		"ssl": false,
+		"ssl_verify": false,
+		"publish_max_routines": 200
+	},
+	"ansible": {
+		"use_openssh": true,
+		"debug": false,
+		"connection_retries": 0,
+		"cache_facts": true,
+		"archive_artifacts": true,
+		"job_monitoring_time_interval": "15s",
+		"operation_remote_base_dir": "/tmp/yorc",
+		"keep_operation_remote_path": false,
+		"keep_generated_recipes": false,
+		"hosted_operations": {
+			"unsandboxed_operations_allowed": true
+		}
+	},
+        "terraform": {
+            "plugins_dir": "{{ terraform_plugins_path }}"
+        },
+	"storage": {
+		"reset": true,
+		"default_properties": 
+		{
+			"cache_num_counters": 20e5,
+			"cache_max_cost": 3e8
+		},
+		"stores": [
+		{
+			"implementation": "fileCache",
+			"name": "fileStore",
+			"types": [
+				"Deployment"
+			]
+		},
+		{
+			"implementation": "elastic",
+			"name": "elastic",
+			"migrate_data_from_consul": true,
+			"types": [
+				"Log",
+				"Event"
+			],
+			"properties": {
+				"es_urls": ["http://127.0.0.1:9200"],
+				"es_query_period": "5s",
+				"es_refresh_wait_timeout": "5s"
+			}
+		}
+	]
+	
+	},
+	"locations_file_path": "{{ yorc_conf_path }}/locations.json",
+	"telemetry": {
+		"expose_prometheus_endpoint": false
+	}
+}

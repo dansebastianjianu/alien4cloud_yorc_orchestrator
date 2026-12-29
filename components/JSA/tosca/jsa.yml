@@ -1,0 +1,71 @@
+tosca_definition_version: alien_dsl_1_2_0
+
+node_types: 
+  
+  derived_from: 
+
+  capabilities:
+    app_endpoint: 
+    monitoring:
+    springexporter: 
+    appdynamics:
+
+  properties:
+
+    artifact_coordinates:
+    artifact_version:
+    jdk_provider: 
+    jdk_version:
+    app_user:
+    app_group:
+    install_path:
+    context_root:
+    java_opts:
+    java_classpath:
+    main_class:
+    app_opts:
+    environment_variables:
+    healthcheck_url:
+    starting_wait_time:
+    enable_healthcheck:
+
+ 
+  requirements:
+    - database: sdf.capabilities.endpoint.DataBase
+      type: sdf.relationships.ConnectsTo.JSAToDataBase
+      occurences: [0,UNBOUNDED]
+
+    - mq: sdf.capabilities.endpoint.mq
+      type: sdf.relationships.ConnectsTo.JSAToMq
+      occurences: [0,UNBOUNDED]
+
+    - webservice: sdf.capabilities.endpoint.WebService
+      type: sdf.relationships.ConnectsTo.JSAToWebService
+      occurences: [0,UNBOUNDED]
+
+  interfaces:
+    Standard:
+      create:
+        implementation: playbooks/java-standalone-app/JSA.ansible
+        inputs:
+          PLAYBOOK_ENTRY: create.yml    
+          JDK_PROVIDER: { get_property: [SELF, jdk_provider] }
+    
+      configure:
+
+
+      start:
+
+
+      stop:
+
+
+      delete:
+
+  attributes:        
+   attr_java_home: { get_operation_output: [SELF, Standard, create, java_home ] }
+   attr_node_type:
+   attr_classpath_dir:
+   attr_appd_service_name:
+
+  

@@ -1,0 +1,10 @@
+---
+- hosts: localhost
+  connection: local
+  gather_facts: true
+  name: Destroy BYON VM AZ
+  tasks:
+    
+    - name: "Destroy BYON VM Azure"
+      debug:
+        msg: "Hello from BYON VM Azure Destroy"

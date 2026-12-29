@@ -1,0 +1,84 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: vm-azure
+  template_version: 1.0.0-SNAPSHOT
+  template_author: tondj
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+
+
+# artifact_types:
+#   org.alien4cloud.artifacts.AnsiblePlaybook:
+#     description: "Alien4Cloud Ansible Playbook artifact type"
+#     derived_from: tosca.artifacts.Root
+#     mime_type: application/zip
+#     file_ext: [ansible]
+
+capability_types:
+  sdf.capabilities.DeploymentTargetPort:
+    derived_from: tosca.capabilities.Endpoint
+
+relationship_types:
+  sdf.relationships.ServiceExposesDeployment:
+    derived_from: tosca.relationships.ConnectsTo
+    valid_target_types: [sdf.capabilities.DeploymentTargetPort]  
+
+node_types:
+  sdfajd.nodes.AZCompute:
+    derived_from: tosca.nodes.Root
+    description: Compute Azure
+    properties: 
+      subscription_id:
+        type: string
+        default: "subscription_id"
+      serviceprinciple_id:
+        type: string
+        default: "serviceprinciple_id"
+      serviceprinciple_key:
+        type: string
+        default: "serviceprinciple_key"
+      tenant_id:
+        type: string
+        default: "tenant_id"
+      servername:
+        type: string
+        default: "localhost"
+    
+    capabilities:
+      host:
+        type: tosca.capabilities.Container
+      endpoint:
+        type: yorc.capabilities.Endpoint.ProvisioningAdmin
+               
+
+    interfaces:
+      Standard:
+        create:
+          inputs:
+            SUBSCRIPTION_ID: { get_property: [SELF, subscription_id] }
+            SERVICEPRINCIPLE_ID: { get_property: [SELF, serviceprinciple_id] }
+            SERVICEPRINCIPLE_KEY: { get_property: [SELF, serviceprinciple_key] }
+            TENANT_ID: { get_property: [SELF, tenant_id] }
+            SERVERNAME: { get_property: [SELF, servername] }
+          implementation: playbooks/create_VM_AZ.yml
+        configure:
+          inputs:
+            SUBSCRIPTION_ID: { get_property: [SELF, subscription_id] }
+            SERVICEPRINCIPLE_ID: { get_property: [SELF, serviceprinciple_id] }
+            SERVICEPRINCIPLE_KEY: { get_property: [SELF, serviceprinciple_key] }
+            TENANT_ID: { get_property: [SELF, tenant_id] }
+            SERVERNAME: { get_property: [SELF, servername] }
+          implementation: playbooks/configure_VM_AZ.yml
+        delete:
+          inputs:
+            SUBSCRIPTION_ID: { get_property: [SELF, subscription_id] }
+            SERVICEPRINCIPLE_ID: { get_property: [SELF, serviceprinciple_id] }
+            SERVICEPRINCIPLE_KEY: { get_property: [SELF, serviceprinciple_key] }
+            TENANT_ID: { get_property: [SELF, tenant_id] }
+            SERVERNAME: { get_property: [SELF, servername] }
+          implementation: playbooks/delete_VM_AZ.yml 
+    attributes:
+      ip_address: { get_operation_output: [ SELF, Standard, configure, ip_address ] }   

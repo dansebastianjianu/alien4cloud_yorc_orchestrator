@@ -1,0 +1,58 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: httpd-azure
+  template_version: 1.0.0-SNAPSHOT
+  template_author: tondj
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+
+
+# artifact_types:
+#   org.alien4cloud.artifacts.AnsiblePlaybook:
+#     description: "Alien4Cloud Ansible Playbook artifact type"
+#     derived_from: tosca.artifacts.Root
+#     mime_type: application/zip
+#     file_ext: [ansible]
+
+#capability_types:
+#  sdf.capabilities.DeploymentTargetPort:
+#    derived_from: tosca.capabilities.Endpoint
+
+#relationship_types:
+#  sdf.relationships.ServiceExposesDeployment:
+#    derived_from: tosca.relationships.ConnectsTo
+#    valid_target_types: [sdf.capabilities.DeploymentTargetPort]  
+
+node_types:
+  sdfajd.nodes.AZHttpd:
+    derived_from: tosca.nodes.Compute
+    description: Server Apache HTTPD
+    properties: 
+      listen_port:
+        type: string
+        default: "8080"
+    
+    requirements:
+      - host: 
+          capability: tosca.capabilities.Container
+          relationship: tosca.relationships.HostedOn
+
+    interfaces:
+      Standard:
+        create:
+          implementation: playbooks/create_HTTPD_AZ.yml
+          inputs:
+            LISTEN_PORT: { get_property: [ SELF, listen_port ] }
+            TARGET_IP: { get_attribute: [SELF, targetIP] }
+           
+        delete:
+          implementation: playbooks/delete_HTTPD_AZ.yml
+          inputs:
+            LISTEN_PORT: { get_property: [ SELF, listen_port ] }
+            TARGET_IP: { get_attribute: [SELF, targetIP] }
+        
+    attributes:
+      targetIP: { get_attribute: [HOST, ip_address] }

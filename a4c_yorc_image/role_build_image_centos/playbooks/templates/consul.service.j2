@@ -1,0 +1,19 @@
+[Unit]
+Description=Consul Service Discovery Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ appuser }}
+Group={{ appgroup }}
+ExecStart=/usr/local/bin/consul agent -ui -disable-host-node-id -config-dir={{ consul_conf_path }} -bind 127.0.0.1
+ExecReload=/usr/local/bin/consul reload -http-addr={{ consul_addr }}
+KillSignal=SIGTERM
+SyslogIdentifier=consul
+LimitNOFILE=100000
+TimeoutSec=60
+
+[Install]
+WantedBy=multi-user.target
+

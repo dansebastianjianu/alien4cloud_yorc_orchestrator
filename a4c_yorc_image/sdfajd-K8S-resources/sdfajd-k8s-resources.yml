@@ -1,0 +1,154 @@
+tosca_definitions_version: alien_dsl_2_0_0
+
+metadata:
+  template_name: sdfajd-k8s-resources
+  template_version: 1.0.0-SNAPSHOT
+  template_author: unanimal
+
+imports:
+  - tosca-normative-types:1.0.0-ALIEN20
+  - yorc-types:1.1.0
+
+capability_types:
+  sdf.capabilities.DeploymentTargetPort:
+    derived_from: tosca.capabilities.Endpoint
+
+relationship_types:
+  sdf.relationships.ServiceExposesDeployment:
+    derived_from: tosca.relationships.ConnectsTo
+    valid_target_types: [sdf.capabilities.DeploymentTargetPort]  
+
+node_types:
+  sdfajd.nodes.K8SCluster:
+    derived_from: tosca.nodes.Root
+    description: Abstract K8s cluster
+    attributes:
+      ip_address: 
+        type: string
+        default: ""
+      CLUSTER_CA_CERTIFICATE: 
+        type: string
+        default: ""
+      CLIENT_CERTIFICATE: 
+        type: string
+        default: ""
+      CLIENT_KEY: 
+        type: string
+        default: ""
+      CLUSTER_HOSTNAME: 
+        type: string
+        default: ""
+      CLUSTER_ACCESS_TOKEN: 
+        type: string
+        default: ""
+    capabilities:
+      host:
+        type: tosca.capabilities.Container
+      endpoint:
+        type: tosca.capabilities.Endpoint
+
+  sdfajd.nodes.K8SDeployment:
+    derived_from: tosca.nodes.Root
+    description: K8S Deployment
+    properties: 
+      deployment_name:
+        type: string
+        default: "name"
+      image_name:
+        type: string
+        default: "image_name"
+      replicas:
+        type: integer
+        default: 1
+      container_port:
+        type: string
+        default: "container_port"
+    
+    requirements:
+      - host: 
+          capability: tosca.capabilities.Container
+          relationship: tosca.relationships.HostedOn
+    
+    capabilities:
+      - service:
+          type: sdf.capabilities.DeploymentTargetPort
+
+    interfaces:
+      Standard:
+        create:
+          implementation: playbooks/create_K8S_deployment.yml
+          inputs:
+            DEPLOYMENT_NAME: { get_property: [ SELF, deployment_name ] }
+            IMAGE_NAME: { get_property: [ SELF, image_name ] }
+            CONTAINER_PORT: { get_property: [ SELF, container_port ] }
+            REPLICAS: { get_property: [ SELF, replicas ] }
+            HOST: { get_attribute: [ HOST, CLUSTER_HOSTNAME ] }
+            CLUSTER_ACCESS_TOKEN: { get_attribute: [ HOST, CLUSTER_ACCESS_TOKEN ] }
+            CLIENT_KEY: { get_attribute: [ HOST, CLIENT_KEY ] }
+            CLUSTER_CA_CERTIFICATE: { get_attribute: [ HOST, CLUSTER_CA_CERTIFICATE ] }
+        delete:
+          implementation: playbooks/delete_K8S_deployment.yml
+          inputs:
+            HOST: { get_attribute: [ HOST, CLUSTER_HOSTNAME ] }
+            CLIENT_CERTIFICATE: { get_attribute: [ HOST, CLIENT_CERTIFICATE ] }
+            CLIENT_KEY: { get_attribute: [ HOST, CLIENT_KEY ] }
+            CLUSTER_ACCESS_TOKEN: { get_attribute: [ HOST, CLUSTER_ACCESS_TOKEN ] }
+            CLUSTER_CA_CERTIFICATE: { get_attribute: [ HOST, CLUSTER_CA_CERTIFICATE ] }
+            DEPLOYMENT_NAME: { get_property: [ SELF, deployment_name ] }
+            IMAGE_NAME: { get_property: [ SELF, image_name ] }
+            CONTAINER_PORT: { get_property: [ SELF, container_port ] }
+             
+             
+  sdfajd.nodes.K8SService:
+    derived_from: tosca.nodes.Root
+    description: K8S Service
+    properties: 
+      service_name:
+        type: string
+        default: "service_name"
+      port:
+        type: string
+        default: "port"
+      target_port:
+        type: string
+        default: "target_port"
+      service_type:
+        type: string
+        constraints:
+          - valid_values: [ 'LoadBalancer','ClusterIP','NodePort' ]
+        default: "ClusterIP"
+    
+    requirements:
+      - host: 
+          capability: tosca.capabilities.Container
+          relationship: tosca.relationships.HostedOn    
+      - deployment: 
+          capability: sdf.capabilities.DeploymentTargetPort
+          relationship: sdf.relationships.ServiceExposesDeployment
+                    
+    interfaces:
+      Standard:
+        create:
+          implementation: playbooks/create_K8S_service.yml
+          inputs:
+            SERVICE_NAME: { get_property: [ SELF, service_name ] }
+            PORT: { get_property: [ SELF, port ] }
+            TARGET_PORT: { get_property: [ SELF, target_port ] }
+            SERVICE_TYPE: { get_property: [SELF, service_type ] }
+            HOST: { get_attribute: [ HOST, CLUSTER_HOSTNAME ] }
+            CLIENT_CERTIFICATE: { get_attribute: [ HOST, CLIENT_CERTIFICATE ] }
+            CLIENT_KEY: { get_attribute: [ HOST, CLIENT_KEY ] }
+            CLUSTER_ACCESS_TOKEN: { get_attribute: [ HOST, CLUSTER_ACCESS_TOKEN ] }            
+            CLUSTER_CA_CERTIFICATE: { get_attribute: [ HOST, CLUSTER_CA_CERTIFICATE ] }
+        delete:
+          implementation: playbooks/delete_K8S_service.yml
+          inputs:
+            SERVICE_NAME: { get_property: [ SELF, service_name ] }
+            PORT: { get_property: [ SELF, port ] }
+            TARGET_PORT: { get_property: [ SELF, target_port ] }
+            SERVICE_TYPE: { get_property: [SELF, service_type ] }
+            HOST: { get_attribute: [ HOST, CLUSTER_HOSTNAME ] }
+            CLIENT_CERTIFICATE: { get_attribute: [ HOST, CLIENT_CERTIFICATE ] }
+            CLIENT_KEY: { get_attribute: [ HOST, CLIENT_KEY ] }
+            CLUSTER_ACCESS_TOKEN: { get_attribute: [ HOST, CLUSTER_ACCESS_TOKEN ] }            
+            CLUSTER_CA_CERTIFICATE: { get_attribute: [ HOST, CLUSTER_CA_CERTIFICATE ] }

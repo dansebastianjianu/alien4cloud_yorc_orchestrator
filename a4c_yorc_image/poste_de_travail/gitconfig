@@ -1,0 +1,10 @@
+[core]
+  autocrlf=input
+  eol=lf
+
+[user]
+  name = Andre DUPOnT
+  email = andre.dupont@duPiont.Fr
+
+[pull]
+  rebase = true

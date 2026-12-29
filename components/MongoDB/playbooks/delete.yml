@@ -1,0 +1,5 @@
+---
+# Remove sudoers
+# Delete APPDyn agent si present
+# Delete Exporter si present
+# Delete JDK + artifact + definition service

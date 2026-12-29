@@ -1,0 +1,10 @@
+[core]
+  autocrlf=input
+  eol=lf
+
+[user]
+  name = Pas Dan JIANU 
+  email = sharkul@yahoo.com
+
+[pull]
+  rebase = true

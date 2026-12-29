@@ -1,0 +1,155 @@
+---
+- name: Test deploy
+  hosts: localhost
+  connection: local
+  become: true
+  tasks:
+
+    - name: Create application group
+      group:
+        name: "{{ appgroup  }}" 
+        state: present
+        gid: 1750
+
+
+    - name: Create ubuntu
+      user:
+        name: "{{ appuser }}"
+        shell: /bin/bash
+        groups: "{{ appgroup }}"
+        append: yes
+
+
+    - name: Create directory structure
+      file:
+        path: "/work/{{ item }}"
+        owner: "{{ appuser }}" 
+        group: "{{ appgroup }}"
+        mode: '0750'
+        state: directory
+      with_items:
+        - backup
+        - logs
+        - exploit
+        - tmp
+
+    - name: Create A4C directory structure
+      file:
+        path: "/opt/{{ item }}"
+        owner: "{{ appuser }}"
+        group: "{{ appgroup }}"
+        mode: '0750'
+        state: directory
+      with_items:
+        - alien4cloud
+
+    - name: Install stuff
+      apt:
+        name: "{{ item }}"
+        state: latest
+      with_items:
+         - less
+         - cron
+         - unzip
+         - krb5-user 
+         - libkrb5-dev
+         - krb5-config
+         - dnsutils 
+         - selinux-utils
+         - openssl
+         - openjdk-11-jdk
+         - apt-transport-https 
+         - ca-certificates 
+         - wget
+         - net-tools
+
+    - name: Check if Alien4Cloud exists
+      stat:
+        path: "/opt/alien4cloud/alien4cloud-premium-ui-3.6.0.war"
+      register: alien4cloud_binary
+
+    - name: Cherche Alien4Cloud binaries
+      unarchive:
+           dest: "/opt"
+           src: "https://www.portaildulibre.fr/nexus/repository/opensource-releases/alien4cloud/alien4cloud-premium-dist/3.6.0/alien4cloud-premium-dist-3.6.0-dist.tar.gz"
+           group: "{{ appgroup }}"
+           remote_src: yes
+      when: not alien4cloud_binary.stat.exists
+
+    - name: Deploy alien4cloud-config.yml
+      template: 
+          src: "templates/alien4cloud-config.yml"
+          dest: "/opt/alien4cloud/config/alien4cloud-config.yml"
+   
+    - name: Create a4c service
+      become: true
+      template:
+          src: "templates/alien4cloud.service"
+          dest: "/etc/systemd/system/alien4cloud.service"
+
+    - name: Truster ma machine
+      shell: "wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | sudo apt-key add -"
+
+    - name: Enable repo
+      become: true
+      shell: "echo 'deb https://artifacts.elastic.co/packages/6.x/apt stable main' > /etc/apt/sources.list.d/elastic-6.x.list"
+    
+    - name: Apt update
+      shell: "sudo apt update"
+
+    - name: Download les binaires ES
+      apt:
+        name: elasticsearch
+
+    - name: Check if OpenJDK15 allready present
+      stat:
+        path: "/usr/lib/jvm/jdk-15.0.2/bin/java"
+      register: java_15_binary
+
+    - name: Recupere OpenJDK15
+      unarchive:
+           dest: "/usr/lib/jvm"
+           src: "https://download.java.net/java/GA/jdk15.0.2/0d1cfde4252546c6931946de8db48ee2/7/GPL/openjdk-15.0.2_linux-x64_bin.tar.gz"
+           remote_src: yes
+      when: not java_15_binary.stat.exists
+
+    - name: Create Java Symlink
+      file:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        state: link
+      with_items:
+        - { src: "/usr/lib/jvm/java-11-openjdk-amd64/bin/java", dest: "/usr/bin/java11" }
+        - { src: "/usr/lib/jvm/jdk-15.0.2/bin/java", dest: "/usr/bin/java15" }
+        - { src: "/usr/lib/jvm/jdk-15.0.2/bin/java", dest: "/usr/bin/java" }
+      tags:
+        - symlink
+
+    - name: Add Specific JVM for Es
+      lineinfile:
+         path: /lib/systemd/system/elasticsearch.service 
+         insertbefore: 'EnvironmentFile=-/etc/default/elasticsearch'
+         line: 'Environment=ES_JAVA_HOME=/usr/bin/java11'
+    
+    - name: Deploy config file
+      template:
+         src: templates/elasticsearch.yml
+         dest: /etc/elasticsearch/elasticsearch.yml 
+
+
+    - name: Enable service ES and start
+      systemd:
+         name: elasticsearch
+         enabled: yes
+         state: started
+      tags:
+        - es_start
+
+
+    - name: Enable service a4c and start
+      systemd:
+         name: alien4cloud
+         enabled: yes
+         state: started
+      tags:
+       - a4c_start  
